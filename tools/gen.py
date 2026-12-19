@@ -138,11 +138,11 @@ main = {
         {   # live map: the camera picture, a drawing of the rooms over it that takes touches, and a rotate button
             "type": "box", "radius": 14, "clip": True, "fill": "skin.box",
             "visible": "=config.show_map != false",
-            "child": {"type": "stack", "height": "=config.map_height ?? 300", "children": [
-                {"type": "image", "position": {"left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))", "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"}, "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))", "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+            "child": {"type": "stack", "height": "=config.map_height ?? 380", "children": [
+                {"type": "image", "position": {"left": 0, "top": 0}, "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)", "height": "=config.map_height ?? 380",
                  "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')", "fit": "contain",
                  "visible": "=config.show_picture != false || data.dreame.map == null"},
-                {"type": "vector", "position": {"left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))", "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"}, "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))", "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))", "fit": "contain",
+                {"type": "vector", "position": {"left": 0, "top": 0}, "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)", "height": "=config.map_height ?? 380", "fit": "contain",
                  "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                  "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
                  "ops": [
@@ -338,7 +338,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.9.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.9.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",

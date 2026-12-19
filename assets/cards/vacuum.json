@@ -119,16 +119,16 @@
           "visible": "=config.show_map != false",
           "child": {
             "type": "stack",
-            "height": "=config.map_height ?? 300",
+            "height": "=config.map_height ?? 380",
             "children": [
               {
                 "type": "image",
                 "position": {
-                  "left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
-                  "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"
+                  "left": 0,
+                  "top": 0
                 },
-                "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
-                "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
+                "height": "=config.map_height ?? 380",
                 "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
                 "fit": "contain",
                 "visible": "=config.show_picture != false || data.dreame.map == null"
@@ -136,11 +136,11 @@
               {
                 "type": "vector",
                 "position": {
-                  "left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
-                  "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"
+                  "left": 0,
+                  "top": 0
                 },
-                "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
-                "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
+                "height": "=config.map_height ?? 380",
                 "fit": "contain",
                 "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                 "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
