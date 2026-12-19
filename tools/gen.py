@@ -58,7 +58,7 @@ def key(rexpr):  # token for one room, as the plugin publishes it in data.dreame
 
 def plugin_cmd(cmd, tail="", confirm=None):
     a = {"action": "navigate",
-         "navigation_path": "='ks://plugin/dreame-vacuum/" + cmd + "/' + encode(entity.id) + '/' + encode(mp)" + tail}
+         "navigation_path": "='ks://plugin/dreame-vacuum/" + cmd + "/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)" + tail}
     if confirm: a["confirmation"] = {"text": confirm}
     return a
 
@@ -77,6 +77,10 @@ room_hold_sel["confirmation"] = {"text": "='Clean only ' + item.name + ' now?'"}
 
 sel_start = plugin_cmd("clean", " + '/1'", "='Clean ' + nsel + ' selected room(s)?'")
 sel_start2 = plugin_cmd("clean", " + '/2'", "='Clean ' + nsel + ' selected room(s) twice?'")
+
+ON_MAP = "contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
+room_hold_map = clean_rooms("=z.id")
+room_hold_map["confirmation"] = {"text": "='Clean ' + z.name + ' now?'"}
 
 def cap_chips(title, items_expr, id_expr, label_expr=None, icon_expr=None, visible=None):
     blk = {"type": "column", "gap": 6, "align": "start", "children": [
@@ -131,11 +135,32 @@ main = {
                 {"type": "text", "text": "='Error: ' + (entity.attributes.error ?? '')", "color": "red", "size": "=size.state", "max_lines": 2, "flex": 1},
             ]},
         },
-        {   # live map, the camera picture of the integration (robot, charger, rooms, walls, path)
+        {   # live map: the camera picture, a drawing of the rooms over it that takes touches, and a rotate button
             "type": "box", "radius": 14, "clip": True, "fill": "skin.box",
             "visible": "=config.show_map != false",
-            "child": {"type": "image", "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')",
-                      "height": "=config.map_height ?? 300", "fit": "contain"},
+            "child": {"type": "stack", "height": "=config.map_height ?? 300", "children": [
+                {"type": "image", "position": {"left": 0, "top": 0, "right": 0, "bottom": 0},
+                 "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')", "fit": "contain"},
+                {"type": "vector", "position": {"left": 0, "top": 0, "right": 0, "bottom": 0}, "fit": "contain",
+                 "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
+                 "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
+                 "ops": [{"type": "repeat", "items": "=data.dreame.map.zones ?? []", "as": "z", "ops": [
+                     {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h", "r": 6,
+                      "fill": "=alpha(skin.primary, 0.38)", "visible": "=" + ON_MAP},
+                     {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h", "r": 6, "width": 3,
+                      "stroke": "=" + ON_MAP + " ? skin.primary : alpha(skin.primary, 0.3)"},
+                     {"type": "icon", "cx": "=z.cx", "cy": "=z.cy", "size": "=data.dreame.map.fs * 1.8",
+                      "icon": "mdi:check-circle", "fill": "skin.primary", "visible": "=" + ON_MAP},
+                     {"type": "hit", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
+                      "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map},
+                 ]}]},
+                {"type": "box", "position": {"right": 8, "top": 8}, "padding": 8, "radius": 20,
+                 "fill": "=alpha(skin.card, 0.75)",
+                 "tap": {"action": "perform-action", "perform_action": "select.select_option",
+                         "target": {"entity_id": "=" + eid("select", "map_rotation")},
+                         "data": {"option": "=str((num(state(" + eid("select", "map_rotation") + ")) + 90) % 360)"}},
+                 "child": {"type": "icon", "icon": "mdi:rotate-right", "size": 22, "color": "skin.text"}},
+            ]},
         },
         {   # controls
             "type": "row", "gap": 8, "children": [
@@ -285,11 +310,17 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.5.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.6.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
-    "capabilities": ["dashboard.card", "host.read", "ha"], "settings": [],
+    "capabilities": ["dashboard.card", "host.read", "ha"],
+    "settings": [
+        {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
+         "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},
+        {"key": "haUrl", "type": "string", "title": "Home Assistant URL", "default": "",
+         "description": "Address the tablet reaches Home Assistant at, such as https://ha.example.com. Used once per map change to read the map picture's size, which lines up the touch areas. Nothing else is fetched."},
+    ],
     "commands": [
         {"id": "toggle", "title": "Toggle room selection"}, {"id": "all", "title": "Select all rooms"},
         {"id": "clear", "title": "Clear room selection"}, {"id": "clean", "title": "Clean selected rooms"}],
@@ -306,6 +337,7 @@ manifest = {
             {"key": "prefix", "type": "text", "name": "Entity prefix", "default": "l10s_pro",
              "placeholder": "Object id of the vacuum, e.g. l10s_pro"},
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
+            {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
             {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 300},
         ],
     }]},

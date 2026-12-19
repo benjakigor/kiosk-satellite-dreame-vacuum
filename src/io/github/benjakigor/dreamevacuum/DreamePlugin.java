@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.benjakigor.dreamevacuum;
 
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -8,6 +11,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import me.jxl.kiosk.plugins.KioskPlugin;
 import me.jxl.kiosk.plugins.PluginHost;
@@ -25,17 +30,124 @@ public final class DreamePlugin implements KioskPlugin {
     private static final Pattern ROOM = Pattern.compile("[0-9]{1,3}");
     private static final int MAX_TOKENS = 200;
 
+    private static final Pattern BASE_URL = Pattern.compile("https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?");
+    private static final Pattern PICTURE = Pattern.compile("/api/camera_proxy/camera\\.[a-z0-9_]+\\?[A-Za-z0-9=&._%-]*");
+
     private PluginHost host;
     private final Set<String> selected = new LinkedHashSet<>();
+    private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private String vacuum = "";
+    private String haUrl = "";
+    private String camera;          // camera.<name>_map, watched for the room places
+    private String signature;       // what the published map data was made from
+    private String picture;         // the map picture's path with its short-lived token, kept in memory only
+    private Map<String, Object> mapData;
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
+        configure(settings);
         publish();
     }
 
-    @Override public void configure(Map<String, Object> settings) {}
-    @Override public void onEvent(String event, Map<String, Object> payload) {}
-    @Override public void stop() {}
+    @Override public synchronized void configure(Map<String, Object> settings) {
+        if (host == null) return;
+        vacuum = text(settings, "vacuum");
+        haUrl = text(settings, "haUrl");
+        while (haUrl.endsWith("/")) haUrl = haUrl.substring(0, haUrl.length() - 1);
+        String wanted = ENTITY.matcher(vacuum).matches() ? "camera." + vacuum.substring("vacuum.".length()) + "_map" : null;
+        if (wanted == null ? camera == null : wanted.equals(camera)) return;
+        try {
+            if (camera != null) host.unsubscribe("ha.entity." + camera);
+            camera = wanted;
+            signature = null;
+            mapData = null;
+            if (camera != null) host.subscribe("ha.entity." + camera);
+        } catch (Throwable error) {
+            host.status("Could not follow the map: " + error.getMessage(), true);
+        }
+        publish();
+    }
+
+    private static String text(Map<String, Object> settings, String key) {
+        Object value = settings == null ? null : settings.get(key);
+        return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    @Override public void onEvent(String event, Map<String, Object> payload) {
+        String watched;
+        synchronized (this) { watched = camera; }
+        if (watched == null || payload == null || !("ks.ha.entity." + watched).equals(event)) return;
+        Object attributes = payload.get("attributes");
+        if (!(attributes instanceof Map) || ((Map<?, ?>) attributes).isEmpty()) {
+            if ("too_large".equals(payload.get("status"))) host.status("The map camera's data is too large to read", true);
+            return;
+        }
+        Map<?, ?> attrs = (Map<?, ?>) attributes;
+        Object path = attrs.get("entity_picture");
+        String sig = MapGeometry.signature(attrs);
+        synchronized (this) {
+            if (path instanceof String) picture = (String) path;
+            if (sig.equals(signature)) return;
+            signature = sig;
+        }
+        network.execute(() -> measure(attrs, sig));
+    }
+
+    @Override public void stop() { network.shutdownNow(); }
+
+    /** Reads the map picture's size once per map, then publishes where the rooms are on it. */
+    private void measure(Map<?, ?> attrs, String sig) {
+        try {
+            String path;
+            synchronized (this) { path = picture; }
+            int[] size = path == null ? null : fetchSize(path);
+            Map<String, Object> zones = size == null ? null : MapGeometry.zones(attrs, size[0], size[1]);
+            synchronized (this) {
+                if (!sig.equals(signature)) return;     // a newer map arrived meanwhile
+                if (zones == null) {
+                    mapData = null;
+                } else {
+                    zones.put("vacuum", vacuum);
+                    mapData = zones;
+                }
+                publish();
+            }
+        } catch (Throwable error) {
+            host.status("Map size unavailable: " + error.getMessage(), true);
+        }
+    }
+
+    private int[] fetchSize(String path) throws Exception {
+        String base;
+        synchronized (this) { base = haUrl; }
+        if (base.isEmpty() || !BASE_URL.matcher(base).matches()) {
+            host.status("Set the Home Assistant URL in the plugin settings to select rooms on the map", true);
+            return null;
+        }
+        if (!PICTURE.matcher(path).matches()) throw new IllegalArgumentException("unexpected map picture path");
+        HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
+        connection.setInstanceFollowRedirects(false);
+        connection.setConnectTimeout(5000);
+        connection.setReadTimeout(8000);
+        connection.setRequestProperty("Accept", "image/png");
+        try {
+            if (connection.getResponseCode() != 200) throw new IllegalStateException("Home Assistant answered " + connection.getResponseCode());
+            byte[] head = new byte[24];
+            int read = 0;
+            try (InputStream in = connection.getInputStream()) {
+                while (read < head.length) {
+                    int n = in.read(head, read, head.length - read);
+                    if (n < 0) break;
+                    read += n;
+                }
+            }
+            int[] size = MapGeometry.pngSize(head, read);
+            if (size == null) throw new IllegalStateException("the map picture is not a PNG");
+            return size;
+        } finally {
+            connection.disconnect();
+        }
+    }
 
     @Override public void execute(String command, Map<String, Object> arguments) {
         try {
@@ -150,10 +262,11 @@ public final class DreamePlugin implements KioskPlugin {
         });
     }
 
-    private void publish() {
+    private synchronized void publish() {
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("sel", new ArrayList<Object>(selected));
+            if (mapData != null) data.put("map", mapData);
             host.publishCardData("dreame", data);
         } catch (Throwable error) {
             host.status(String.valueOf(error.getMessage()), true);

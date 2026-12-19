@@ -6,7 +6,7 @@ Needs Kiosk Satellite 2026.12.18 or newer.
 
 ## What it does
 
-- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path).
+- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it (long press cleans only that room). The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
 - **Controls** on the right: Start/Resume, Pause, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume.
 - **Floors and rooms**: switch the saved map, tap rooms to select several, then **Clean selected**, **Selected x2**, **All rooms** or **Clear**. A long press cleans only that room. The selection is kept by the plugin itself: no Home Assistant helper is needed.
 - **Popup** (tap the header): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
@@ -21,6 +21,13 @@ Not included: zone and spot cleaning and no-go zones (they need map coordinates)
 | Label | entity name | Optional title |
 | Entity prefix | `l10s_pro` | Object id used to find `select.<prefix>_cleaning_mode`, `switch.<prefix>_carpet_boost`, `camera.<prefix>_map`, ... |
 | Show map / Map height | on / 300 | Map block |
+
+## Selecting rooms on the map
+
+The plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes,
+and reads the picture's size once per map. Set **Home Assistant URL** in the plugin's settings (the address the tablet
+reaches Home Assistant at) so it can read that size. Without it the room buttons still work, only the map is not touchable.
+Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the smaller one on top.
 
 ## Install
 

@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "dreame-vacuum",
   "name": "Dreame Vacuum Card",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
@@ -15,7 +15,25 @@
     "host.read",
     "ha"
   ],
-  "settings": [],
+  "settings": [
+    {
+      "key": "vacuum",
+      "type": "entity",
+      "title": "Vacuum",
+      "default": "vacuum.l10s_pro",
+      "domains": [
+        "vacuum"
+      ],
+      "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."
+    },
+    {
+      "key": "haUrl",
+      "type": "string",
+      "title": "Home Assistant URL",
+      "default": "",
+      "description": "Address the tablet reaches Home Assistant at, such as https://ha.example.com. Used once per map change to read the map picture's size, which lines up the touch areas. Nothing else is fetched."
+    }
+  ],
   "commands": [
     {
       "id": "toggle",
@@ -79,6 +97,12 @@
             "key": "show_map",
             "type": "switch",
             "name": "Show map",
+            "default": true
+          },
+          {
+            "key": "map_select",
+            "type": "switch",
+            "name": "Select rooms on the map",
             "default": true
           },
           {

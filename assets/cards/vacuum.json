@@ -112,10 +112,122 @@
           "fill": "skin.box",
           "visible": "=config.show_map != false",
           "child": {
-            "type": "image",
-            "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
+            "type": "stack",
             "height": "=config.map_height ?? 300",
-            "fit": "contain"
+            "children": [
+              {
+                "type": "image",
+                "position": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
+                },
+                "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
+                "fit": "contain"
+              },
+              {
+                "type": "vector",
+                "position": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
+                },
+                "fit": "contain",
+                "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
+                "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
+                "ops": [
+                  {
+                    "type": "repeat",
+                    "items": "=data.dreame.map.zones ?? []",
+                    "as": "z",
+                    "ops": [
+                      {
+                        "type": "rect",
+                        "x": "=z.x",
+                        "y": "=z.y",
+                        "w": "=z.w",
+                        "h": "=z.h",
+                        "r": 6,
+                        "fill": "=alpha(skin.primary, 0.38)",
+                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
+                      },
+                      {
+                        "type": "rect",
+                        "x": "=z.x",
+                        "y": "=z.y",
+                        "w": "=z.w",
+                        "h": "=z.h",
+                        "r": 6,
+                        "width": 3,
+                        "stroke": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id) ? skin.primary : alpha(skin.primary, 0.3)"
+                      },
+                      {
+                        "type": "icon",
+                        "cx": "=z.cx",
+                        "cy": "=z.cy",
+                        "size": "=data.dreame.map.fs * 1.8",
+                        "icon": "mdi:check-circle",
+                        "fill": "skin.primary",
+                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
+                      },
+                      {
+                        "type": "hit",
+                        "x": "=z.x",
+                        "y": "=z.y",
+                        "w": "=z.w",
+                        "h": "=z.h",
+                        "tap": {
+                          "action": "navigate",
+                          "navigation_path": "='ks://plugin/dreame-vacuum/toggle/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + z.id"
+                        },
+                        "hold": {
+                          "action": "perform-action",
+                          "perform_action": "dreame_vacuum.vacuum_clean_segment",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          },
+                          "data": {
+                            "segments": "=z.id",
+                            "repeats": 1
+                          },
+                          "confirmation": {
+                            "text": "='Clean ' + z.name + ' now?'"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "position": {
+                  "right": 8,
+                  "top": 8
+                },
+                "padding": 8,
+                "radius": 20,
+                "fill": "=alpha(skin.card, 0.75)",
+                "tap": {
+                  "action": "perform-action",
+                  "perform_action": "select.select_option",
+                  "target": {
+                    "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_map_rotation'"
+                  },
+                  "data": {
+                    "option": "=str((num(state('select.' + (config.prefix ?? 'l10s_pro') + '_map_rotation')) + 90) % 360)"
+                  }
+                },
+                "child": {
+                  "type": "icon",
+                  "icon": "mdi:rotate-right",
+                  "size": 22,
+                  "color": "skin.text"
+                }
+              }
+            ]
           },
           "flex": 1
         },
@@ -520,7 +632,7 @@
         "fill": "=(contains(sel, entity.id + '|' + mp + '|' + item.id)) ? alpha(skin.primary, 0.28) : (busy && entity.attributes.current_segment == item.id ? alpha(skin.primary, 0.14) : skin.box)",
         "tap": {
           "action": "navigate",
-          "navigation_path": "='ks://plugin/dreame-vacuum/toggle/' + encode(entity.id) + '/' + encode(mp) + '/' + item.id"
+          "navigation_path": "='ks://plugin/dreame-vacuum/toggle/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + item.id"
         },
         "hold": {
           "action": "perform-action",
@@ -578,7 +690,7 @@
           "animate": 200,
           "tap": {
             "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(mp) + '/1'",
+            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/1'",
             "confirmation": {
               "text": "='Clean ' + nsel + ' selected room(s)?'"
             }
@@ -615,7 +727,7 @@
           "animate": 200,
           "tap": {
             "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(mp) + '/2'",
+            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/2'",
             "confirmation": {
               "text": "='Clean ' + nsel + ' selected room(s) twice?'"
             }
@@ -652,7 +764,7 @@
           "animate": 200,
           "tap": {
             "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/all/' + encode(entity.id) + '/' + encode(mp)"
+            "navigation_path": "='ks://plugin/dreame-vacuum/all/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
           },
           "child": {
             "type": "column",
@@ -686,7 +798,7 @@
           "animate": 200,
           "tap": {
             "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clear/' + encode(entity.id) + '/' + encode(mp)"
+            "navigation_path": "='ks://plugin/dreame-vacuum/clear/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
           },
           "child": {
             "type": "column",
