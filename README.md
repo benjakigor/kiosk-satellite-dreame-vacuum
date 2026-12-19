@@ -25,8 +25,9 @@ Not included: zone and spot cleaning and no-go zones (they need map coordinates)
 ## Selecting rooms on the map
 
 The plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes,
-and reads the picture's size once per map. Set **Home Assistant URL** in the plugin's settings (the address the tablet
-reaches Home Assistant at) so it can read that size. Without it the room buttons still work, only the map is not touchable.
+and reads the picture's size once per map. It uses the Home Assistant address Kiosk Satellite is already set up with. The plugin's **Home Assistant URL** setting only
+overrides it, for example with an address that reaches the picture faster. If the picture cannot be read, the card says why
+on the map and the room buttons keep working.
 Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the smaller one on top.
 
 ## Install

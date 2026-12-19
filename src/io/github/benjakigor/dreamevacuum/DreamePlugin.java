@@ -117,7 +117,7 @@ public final class DreamePlugin implements KioskPlugin {
                         problem = "could not read the map picture from " + base.replaceAll("^(https?://[^/]+).*$", "$1") + ": " + error.getMessage();
                     }
                 }
-                if (size == null && problem == null) problem = "set the Home Assistant URL in the plugin settings";
+                if (size == null && problem == null) problem = "Kiosk Satellite has no Home Assistant address, set one in the plugin settings";
             }
         } catch (Throwable error) {
             problem = String.valueOf(error.getMessage());
@@ -139,7 +139,7 @@ public final class DreamePlugin implements KioskPlugin {
         }
     }
 
-    /** The addresses to try: the one set in the settings, else Home Assistant's own external and internal URLs. */
+    /** The addresses to try: the one set in the settings, else the Home Assistant address Kiosk Satellite itself uses. */
     private List<String> bases() throws Exception {
         List<String> bases = new ArrayList<>();
         String set;
@@ -151,20 +151,20 @@ public final class DreamePlugin implements KioskPlugin {
         if (!bases.isEmpty()) return bases;
         final List<String> found = new ArrayList<>();
         final CountDownLatch done = new CountDownLatch(1);
-        host.haCall(Collections.<String, Object>singletonMap("type", "get_config"), (ok, data, error) -> {
-            if (ok && data instanceof Map) {
-                for (String key : new String[] {"external_url", "internal_url"}) {
-                    Object value = ((Map<?, ?>) data).get(key);
-                    if (value instanceof String) {
-                        String url = ((String) value).trim();
-                        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
-                        if (BASE_URL.matcher(url).matches()) found.add(url);
-                    }
+        host.executeCommand("getDashboardState", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+            Object value = ok && data instanceof Map ? ((Map<?, ?>) data).get("homeAssistantUrl") : null;
+            if (value instanceof String) {
+                String url = ((String) value).trim();
+                while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
+                if (BASE_URL.matcher(url).matches()) {
+                    found.add(url);
+                    String origin = url.replaceAll("^(https?://[^/]+).*$", "$1");
+                    if (!origin.equals(url)) found.add(origin);   // a configured address can carry a path
                 }
             }
             done.countDown();
         });
-        done.await(12, TimeUnit.SECONDS);
+        done.await(10, TimeUnit.SECONDS);
         synchronized (this) { autoUrls = new ArrayList<>(found); bases.addAll(found); }
         return bases;
     }
