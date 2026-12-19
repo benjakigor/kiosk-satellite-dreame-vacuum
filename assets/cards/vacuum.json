@@ -1,6 +1,12 @@
 {
   "type": "column",
   "gap": 12,
+  "tap": {
+    "action": "none"
+  },
+  "hold": {
+    "action": "none"
+  },
   "let": {
     "st": "=entity.state",
     "bat": "=round(entity.attributes.battery ?? 0)",
@@ -200,6 +206,28 @@
                     ]
                   }
                 ]
+              },
+              {
+                "type": "box",
+                "position": {
+                  "left": 8,
+                  "bottom": 8,
+                  "right": 8
+                },
+                "visible": "=config.map_select != false && data.dreame.hint != null && data.dreame.map == null",
+                "padding": [
+                  4,
+                  8
+                ],
+                "radius": 8,
+                "fill": "=alpha(skin.card, 0.75)",
+                "child": {
+                  "type": "text",
+                  "text": "='Map selection off: ' + data.dreame.hint",
+                  "size": "=size.state",
+                  "color": "skin.muted",
+                  "max_lines": 2
+                }
               },
               {
                 "type": "box",

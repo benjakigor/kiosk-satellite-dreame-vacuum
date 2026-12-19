@@ -11,6 +11,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
@@ -42,6 +44,8 @@ public final class DreamePlugin implements KioskPlugin {
     private String signature;       // what the published map data was made from
     private String picture;         // the map picture's path with its short-lived token, kept in memory only
     private Map<String, Object> mapData;
+    private String hint;            // why the map cannot be touched yet, shown on the card
+    private List<String> autoUrls;  // Home Assistant's own addresses, read once when no URL is set
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
@@ -97,33 +101,75 @@ public final class DreamePlugin implements KioskPlugin {
 
     /** Reads the map picture's size once per map, then publishes where the rooms are on it. */
     private void measure(Map<?, ?> attrs, String sig) {
+        int[] size = null;
+        String problem = null;
         try {
             String path;
             synchronized (this) { path = picture; }
-            int[] size = path == null ? null : fetchSize(path);
-            Map<String, Object> zones = size == null ? null : MapGeometry.zones(attrs, size[0], size[1]);
-            synchronized (this) {
-                if (!sig.equals(signature)) return;     // a newer map arrived meanwhile
-                if (zones == null) {
-                    mapData = null;
-                } else {
-                    zones.put("vacuum", vacuum);
-                    mapData = zones;
+            if (path == null || !PICTURE.matcher(path).matches()) {
+                problem = "the map camera has no picture yet";
+            } else {
+                for (String base : bases()) {
+                    try {
+                        size = fetchSize(base, path);
+                        break;
+                    } catch (Exception error) {
+                        problem = "could not read the map picture from " + base.replaceAll("^(https?://[^/]+).*$", "$1") + ": " + error.getMessage();
+                    }
                 }
-                publish();
+                if (size == null && problem == null) problem = "set the Home Assistant URL in the plugin settings";
             }
         } catch (Throwable error) {
-            host.status("Map size unavailable: " + error.getMessage(), true);
+            problem = String.valueOf(error.getMessage());
+        }
+        Map<String, Object> zones = size == null ? null : MapGeometry.zones(attrs, size[0], size[1]);
+        if (size != null && zones == null) problem = "the map camera has no room places";
+        synchronized (this) {
+            if (!sig.equals(signature)) return;     // a newer map arrived meanwhile
+            if (zones == null) {
+                mapData = null;
+                hint = problem;
+                host.status("Map not touchable: " + problem, true);
+            } else {
+                zones.put("vacuum", vacuum);
+                mapData = zones;
+                hint = null;
+            }
+            publish();
         }
     }
 
-    private int[] fetchSize(String path) throws Exception {
-        String base;
-        synchronized (this) { base = haUrl; }
-        if (base.isEmpty() || !BASE_URL.matcher(base).matches()) {
-            host.status("Set the Home Assistant URL in the plugin settings to select rooms on the map", true);
-            return null;
+    /** The addresses to try: the one set in the settings, else Home Assistant's own external and internal URLs. */
+    private List<String> bases() throws Exception {
+        List<String> bases = new ArrayList<>();
+        String set;
+        synchronized (this) { set = haUrl; if (set.isEmpty() && autoUrls != null) bases.addAll(autoUrls); }
+        if (!set.isEmpty()) {
+            if (BASE_URL.matcher(set).matches()) bases.add(set);
+            return bases;
         }
+        if (!bases.isEmpty()) return bases;
+        final List<String> found = new ArrayList<>();
+        final CountDownLatch done = new CountDownLatch(1);
+        host.haCall(Collections.<String, Object>singletonMap("type", "get_config"), (ok, data, error) -> {
+            if (ok && data instanceof Map) {
+                for (String key : new String[] {"external_url", "internal_url"}) {
+                    Object value = ((Map<?, ?>) data).get(key);
+                    if (value instanceof String) {
+                        String url = ((String) value).trim();
+                        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
+                        if (BASE_URL.matcher(url).matches()) found.add(url);
+                    }
+                }
+            }
+            done.countDown();
+        });
+        done.await(12, TimeUnit.SECONDS);
+        synchronized (this) { autoUrls = new ArrayList<>(found); bases.addAll(found); }
+        return bases;
+    }
+
+    private int[] fetchSize(String base, String path) throws Exception {
         if (!PICTURE.matcher(path).matches()) throw new IllegalArgumentException("unexpected map picture path");
         HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
         connection.setInstanceFollowRedirects(false);
@@ -267,6 +313,7 @@ public final class DreamePlugin implements KioskPlugin {
             Map<String, Object> data = new HashMap<>();
             data.put("sel", new ArrayList<Object>(selected));
             if (mapData != null) data.put("map", mapData);
+            else if (hint != null) data.put("hint", hint.length() > 160 ? hint.substring(0, 160) : hint);
             host.publishCardData("dreame", data);
         } catch (Throwable error) {
             host.status(String.valueOf(error.getMessage()), true);
