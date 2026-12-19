@@ -140,7 +140,8 @@ main = {
             "visible": "=config.show_map != false",
             "child": {"type": "stack", "height": "=config.map_height ?? 300", "width": "=(config.map_height ?? 300) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)", "children": [
                 {"type": "image", "position": {"left": 0, "top": 0, "right": 0, "bottom": 0},
-                 "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')", "fit": "contain"},
+                 "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')", "fit": "contain",
+                 "visible": "=config.show_picture == true || data.dreame.map == null"},
                 {"type": "vector", "position": {"left": 0, "top": 0, "right": 0, "bottom": 0}, "fit": "contain",
                  "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                  "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
@@ -148,15 +149,15 @@ main = {
                      {"type": "repeat", "items": "=data.dreame.map.rects ?? []", "as": "z", "ops": [
                          {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h", "opacity": 0.55,
                           "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
-                          "visible": "=config.debug == true"},
+                          "visible": "=config.debug == true || config.show_picture != true"},
                          {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
                           "fill": "=alpha(skin.primary, 0.42)", "visible": "=" + ON_MAP},
                          {"type": "hit", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
                           "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map},
                      ]},
                      {"type": "repeat", "items": "=data.dreame.map.centers ?? []", "as": "z", "ops": [
-                         {"type": "text", "x": "=z.cx", "y": "=z.cy", "text": "=z.id + ' ' + z.name", "size": "=data.dreame.map.fs * 1.4",
-                          "align": "center", "baseline": "middle", "fill": "white", "visible": "=config.debug == true"},
+                         {"type": "text", "x": "=z.cx", "y": "=z.cy", "text": "=config.debug == true ? z.id + ' ' + z.name : z.name", "size": "=data.dreame.map.fs * 1.4",
+                          "align": "center", "baseline": "middle", "fill": "white", "visible": "=config.debug == true || config.show_picture != true"},
                          {"type": "icon", "cx": "=z.cx", "cy": "=z.cy", "size": "=data.dreame.map.fs * 1.8",
                           "icon": "mdi:check-circle", "fill": "skin.primary", "visible": "=" + ON_MAP},
                      ]},
@@ -198,7 +199,7 @@ main = {
             "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline"),
         },
         {"type": "row", "gap": 8, "align": "center", "children": [
-            {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1,
+            {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
              "text": "Rooms · tap to select, long press to clean one room now"},
             {"type": "box", "visible": "=selon && nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
@@ -334,7 +335,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.8.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.8.3", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -363,6 +364,7 @@ manifest = {
              "placeholder": "Object id of the vacuum, e.g. l10s_pro"},
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
+            {"key": "show_picture", "type": "switch", "name": "Show camera picture (may be offset)", "default": False},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
             {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 300},
         ],

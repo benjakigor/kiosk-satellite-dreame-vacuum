@@ -131,7 +131,8 @@
                   "bottom": 0
                 },
                 "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
-                "fit": "contain"
+                "fit": "contain",
+                "visible": "=config.show_picture == true || data.dreame.map == null"
               },
               {
                 "type": "vector",
@@ -158,7 +159,7 @@
                         "h": "=z.h",
                         "opacity": 0.55,
                         "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
-                        "visible": "=config.debug == true"
+                        "visible": "=config.debug == true || config.show_picture != true"
                       },
                       {
                         "type": "rect",
@@ -205,12 +206,12 @@
                         "type": "text",
                         "x": "=z.cx",
                         "y": "=z.cy",
-                        "text": "=z.id + ' ' + z.name",
+                        "text": "=config.debug == true ? z.id + ' ' + z.name : z.name",
                         "size": "=data.dreame.map.fs * 1.4",
                         "align": "center",
                         "baseline": "middle",
                         "fill": "white",
-                        "visible": "=config.debug == true"
+                        "visible": "=config.debug == true || config.show_picture != true"
                       },
                       {
                         "type": "icon",
@@ -765,6 +766,7 @@
           "color": "skin.muted",
           "size": "=size.state",
           "flex": 1,
+          "align": "center",
           "text": "Rooms · tap to select, long press to clean one room now"
         },
         {
