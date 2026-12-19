@@ -1,0 +1,663 @@
+{
+  "type": "column",
+  "gap": 14,
+  "children": [
+    {
+      "type": "text",
+      "text": "Consumables · long press to reset",
+      "weight": "semibold"
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_main_brush'"
+        },
+        "confirmation": {
+          "text": "Reset the main brush counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.main_brush_left ?? 0)",
+        "h": "=entity.attributes.main_brush_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:brush",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Main brush · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_side_brush'"
+        },
+        "confirmation": {
+          "text": "Reset the side brush counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.side_brush_left ?? 0)",
+        "h": "=entity.attributes.side_brush_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:broom",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Side brush · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_filter'"
+        },
+        "confirmation": {
+          "text": "Reset the filter counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.filter_left ?? 0)",
+        "h": "=entity.attributes.filter_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:air-filter",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Filter · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_mop_pad'"
+        },
+        "confirmation": {
+          "text": "Reset the mop pad counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.mop_pad_left ?? 0)",
+        "h": "=entity.attributes.mop_pad_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:water-outline",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Mop pad · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_sensor'"
+        },
+        "confirmation": {
+          "text": "Reset the sensors counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.sensor_dirty_left ?? 0)",
+        "h": "=entity.attributes.sensor_dirty_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:eye-outline",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Sensors · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Settings",
+      "weight": "semibold"
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:rug",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet boost",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:eye-check-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet recognition",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:rug",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet avoidance",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:cone",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Obstacle avoidance",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:water-sync",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Tight mopping",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:play-pause",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Resume cleaning after charging",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:tune-variant",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Customized cleaning (per-room settings)",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:sort-numeric-ascending",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Cleaning sequence",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:layers-triple-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Multi-floor map",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:moon-waning-crescent",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_dnd') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "='Do not disturb · ' + slice(state('time.' + (config.prefix ?? 'l10s_pro') + '_dnd_start') ?? '--', 0, 5) + ' - ' + slice(state('time.' + (config.prefix ?? 'l10s_pro') + '_dnd_end') ?? '--', 0, 5)",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_dnd')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_dnd'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:lock-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Child lock",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:volume-high",
+          "size": 22,
+          "color": "skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "='Voice volume · ' + (state('number.' + (config.prefix ?? 'l10s_pro') + '_volume') ?? 0) + '%'",
+          "size": "=size.state",
+          "flex": 1
+        }
+      ]
+    },
+    {
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "value": "=num(state('number.' + (config.prefix ?? 'l10s_pro') + '_volume') ?? 0)",
+      "on_change": {
+        "action": "perform-action",
+        "perform_action": "number.set_value",
+        "target": {
+          "entity_id": "='number.' + (config.prefix ?? 'l10s_pro') + '_volume'"
+        },
+        "data": {
+          "value": "=value"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "color": "skin.muted",
+      "size": "=size.state",
+      "text": "='Total ' + fixed(entity.attributes.total_cleaned_area ?? 0, 0) + ' m² · ' + (entity.attributes.cleaning_count ?? 0) + ' cleanings · last ' + ago(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history')) + ' · firmware ' + (entity.attributes.firmware_version ?? '?')"
+    }
+  ]
+}

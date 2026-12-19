@@ -1,0 +1,49 @@
+# Dreame Vacuum Card for Kiosk Satellite
+
+A native dashboard card for [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) that follows the Dreame app,
+for robots run by the [Tasshack `dreame_vacuum`](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration.
+Needs Kiosk Satellite 2026.12.18 or newer.
+
+## What it does
+
+- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path).
+- **Controls** on the right: Start/Resume, Pause, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume.
+- **Floors and rooms**: switch the saved map, tap rooms to select several, then **Clean selected**, **Selected x2**, **All rooms** or **Clear**. A long press cleans only that room. The selection is kept by the plugin itself: no Home Assistant helper is needed.
+- **Popup** (tap the header): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
+
+Not included: zone and spot cleaning and no-go zones (they need map coordinates). Use the Dreame Vacuum Map Card for those.
+
+## Card settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| Vacuum | `vacuum.l10s_pro` | The vacuum entity |
+| Label | entity name | Optional title |
+| Entity prefix | `l10s_pro` | Object id used to find `select.<prefix>_cleaning_mode`, `switch.<prefix>_carpet_boost`, `camera.<prefix>_map`, ... |
+| Show map / Map height | on / 300 | Map block |
+
+## Install
+
+1. In Kiosk Satellite open Plugin Manager > Add plugin and enter this repository's URL (or use Install from ZIP with the file from a release).
+2. Enable the plugin, then add the card: Add card > Dreame Vacuum.
+
+## Security
+
+- The plugin never receives Home Assistant credentials. It acts through Kiosk Satellite's own connection.
+- It makes exactly one kind of Home Assistant call: `dreame_vacuum.vacuum_clean_segment` on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
+- It reads one entity (the vacuum's `rooms` attribute) for **All rooms**, and makes no network requests of its own.
+- Declared capabilities: `dashboard.card`, `host.read`, `ha`.
+- The repository holds no addresses, tokens or credentials. Releases are built and attached by GitHub Actions only.
+
+## Development
+
+```
+python3 tools/test.py                 # checks manifest, templates and, with an Android SDK, compiles and tests the Java
+python3 tools/build.py --android-platform 35    # builds dist/dreame-vacuum-<version>.zip
+```
+
+`tools/gen.py` regenerates the card templates and the manifest: `python3 tools/gen.py .`
+
+## Release
+
+Publish a GitHub release tagged `vX.Y.Z`. The workflow tests, builds and attaches the ZIP, its SHA-256 and the manifest.

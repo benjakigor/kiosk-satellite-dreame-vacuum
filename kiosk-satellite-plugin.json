@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "dreame-vacuum",
+  "name": "Dreame Vacuum Card",
+  "version": "0.5.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.18",
+  "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
+  "author": "benjakigor",
+  "license": "Apache-2.0",
+  "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
+  "capabilities": [
+    "dashboard.card",
+    "host.read",
+    "ha"
+  ],
+  "settings": [],
+  "commands": [
+    {
+      "id": "toggle",
+      "title": "Toggle room selection"
+    },
+    {
+      "id": "all",
+      "title": "Select all rooms"
+    },
+    {
+      "id": "clear",
+      "title": "Clear room selection"
+    },
+    {
+      "id": "clean",
+      "title": "Clean selected rooms"
+    }
+  ],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "vacuum",
+        "name": "Dreame Vacuum",
+        "description": "Status, controls, mode, suction, water, rooms per floor and settings.",
+        "icon": "mdi:robot-vacuum",
+        "group": "controls",
+        "template": "cards/vacuum.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "popup": {
+          "template": "cards/vacuum-details.json",
+          "name": "Vacuum",
+          "icon": "mdi:robot-vacuum"
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Vacuum",
+            "domains": [
+              "vacuum"
+            ],
+            "default": "vacuum.l10s_pro"
+          },
+          {
+            "key": "label",
+            "type": "text",
+            "name": "Label",
+            "placeholder": "From the entity"
+          },
+          {
+            "key": "prefix",
+            "type": "text",
+            "name": "Entity prefix",
+            "default": "l10s_pro",
+            "placeholder": "Object id of the vacuum, e.g. l10s_pro"
+          },
+          {
+            "key": "show_map",
+            "type": "switch",
+            "name": "Show map",
+            "default": true
+          },
+          {
+            "key": "map_height",
+            "type": "number",
+            "name": "Map height",
+            "min": 120,
+            "max": 900,
+            "step": 20,
+            "default": 300
+          }
+        ]
+      }
+    ]
+  }
+}
