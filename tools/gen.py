@@ -338,7 +338,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.9.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.9.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -369,7 +369,7 @@ manifest = {
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
             {"key": "show_picture", "type": "switch", "name": "Show camera picture", "default": True},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
-            {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 300},
+            {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 400},
         ],
     }]},
 }
