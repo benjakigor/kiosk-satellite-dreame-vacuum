@@ -325,7 +325,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.7.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.7.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -334,7 +334,7 @@ manifest = {
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
          "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},
         {"key": "haUrl", "type": "string", "title": "Home Assistant URL", "default": "",
-         "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used once per map change to read the map picture's size, which lines up the touch areas. Nothing else is fetched."},
+         "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used to download the map camera's picture when the map changes, to find the rooms' shapes for touching. Nothing else is fetched."},
     ],
     "commands": [
         {"id": "toggle", "title": "Toggle room selection"}, {"id": "all", "title": "Select all rooms"},

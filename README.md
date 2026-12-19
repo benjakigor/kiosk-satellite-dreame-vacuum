@@ -42,7 +42,7 @@ Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the sm
 
 - The plugin never receives Home Assistant credentials. It acts through Kiosk Satellite's own connection.
 - It makes exactly one kind of Home Assistant call: `dreame_vacuum.vacuum_clean_segment` on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
-- It reads one entity (the vacuum's `rooms` attribute) for **All rooms**, and makes no network requests of its own.
+- It reads one entity (the vacuum's `rooms` attribute) for **All rooms**, and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
 - Declared capabilities: `dashboard.card`, `host.read`, `ha`.
 - The repository holds no addresses, tokens or credentials. Releases are built and attached by GitHub Actions only.
 
