@@ -146,11 +146,37 @@ public final class DreamePlugin implements KioskPlugin {
                 host.status("Map not touchable: " + problem, true);
             } else {
                 zones.put("vacuum", vacuum);
+                addBounds(zones);
                 mapData = zones;
                 hint = null;
             }
             publish();
         }
+    }
+
+    /** Adds {@code bx, by, bw, bh}: the box around all rooms with a small margin, so the card can zoom in on the rooms. */
+    static void addBounds(Map<String, Object> zones) {
+        Object list = zones.get("rects");
+        Object wo = zones.get("w"), ho = zones.get("h");
+        if (!(list instanceof List) || !(wo instanceof Number) || !(ho instanceof Number)) return;
+        double w = ((Number) wo).doubleValue(), h = ((Number) ho).doubleValue();
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -1, y1 = -1;
+        for (Object o : (List<?>) list) {
+            if (!(o instanceof Map)) continue;
+            Map<?, ?> r = (Map<?, ?>) o;
+            if (!(r.get("x") instanceof Number) || !(r.get("y") instanceof Number)
+                    || !(r.get("w") instanceof Number) || !(r.get("h") instanceof Number)) continue;
+            double x = ((Number) r.get("x")).doubleValue(), y = ((Number) r.get("y")).doubleValue();
+            x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+            x1 = Math.max(x1, x + ((Number) r.get("w")).doubleValue());
+            y1 = Math.max(y1, y + ((Number) r.get("h")).doubleValue());
+        }
+        if (x1 <= x0 || y1 <= y0) return;
+        double m = Math.max(x1 - x0, y1 - y0) * 0.06;
+        x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m);
+        x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
+        zones.put("bx", (int) x0); zones.put("by", (int) y0);
+        zones.put("bw", (int) Math.ceil(x1 - x0)); zones.put("bh", (int) Math.ceil(y1 - y0));
     }
 
     /** The addresses to try: the one set in the settings, else the Home Assistant address Kiosk Satellite itself uses. */

@@ -120,16 +120,15 @@
           "child": {
             "type": "stack",
             "height": "=config.map_height ?? 300",
-            "width": "=(config.map_height ?? 300) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
             "children": [
               {
                 "type": "image",
                 "position": {
-                  "left": 0,
-                  "top": 0
+                  "left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                  "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"
                 },
-                "width": "=(config.map_height ?? 300) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
-                "height": "=config.map_height ?? 300",
+                "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
                 "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
                 "fit": "contain",
                 "visible": "=config.show_picture != false || data.dreame.map == null"
@@ -137,11 +136,11 @@
               {
                 "type": "vector",
                 "position": {
-                  "left": 0,
-                  "top": 0
+                  "left": "=-(data.dreame.map.bx ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                  "top": "=-(data.dreame.map.by ?? 0) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))"
                 },
-                "width": "=(config.map_height ?? 300) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
-                "height": "=config.map_height ?? 300",
+                "width": "=(data.dreame.map.w ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
+                "height": "=(data.dreame.map.h ?? 1) * ((config.map_height ?? 300) / (data.dreame.map.bh ?? data.dreame.map.h ?? 1))",
                 "fit": "contain",
                 "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                 "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
@@ -282,6 +281,56 @@
                   "size": "=size.state",
                   "color": "skin.muted",
                   "max_lines": 6
+                }
+              },
+              {
+                "type": "repeat",
+                "items": "=floors",
+                "direction": "row",
+                "gap": 6,
+                "position": {
+                  "left": 8,
+                  "top": 8
+                },
+                "visible": "=len(floors) > 1",
+                "template": {
+                  "type": "box",
+                  "padding": [
+                    9,
+                    14
+                  ],
+                  "radius": 14,
+                  "animate": 200,
+                  "fill": "=item == mp ? alpha(skin.primary, 0.28) : skin.box",
+                  "tap": {
+                    "action": "perform-action",
+                    "perform_action": "select.select_option",
+                    "target": {
+                      "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_selected_map'"
+                    },
+                    "data": {
+                      "option": "=item"
+                    }
+                  },
+                  "child": {
+                    "type": "row",
+                    "gap": 8,
+                    "align": "center",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": "mdi:layers-outline",
+                        "size": 20,
+                        "color": "=item == mp ? skin.primary : skin.text"
+                      },
+                      {
+                        "type": "text",
+                        "text": "=item",
+                        "size": "=size.state",
+                        "color": "=item == mp ? skin.primary : skin.text"
+                      }
+                    ]
+                  }
                 }
               },
               {
@@ -745,52 +794,6 @@
           ]
         }
       ]
-    },
-    {
-      "type": "repeat",
-      "items": "=floors",
-      "direction": "row",
-      "gap": 8,
-      "visible": "=len(floors) > 1",
-      "template": {
-        "type": "box",
-        "padding": [
-          9,
-          14
-        ],
-        "radius": 14,
-        "animate": 200,
-        "fill": "=item == mp ? alpha(skin.primary, 0.28) : skin.box",
-        "tap": {
-          "action": "perform-action",
-          "perform_action": "select.select_option",
-          "target": {
-            "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_selected_map'"
-          },
-          "data": {
-            "option": "=item"
-          }
-        },
-        "child": {
-          "type": "row",
-          "gap": 8,
-          "align": "center",
-          "children": [
-            {
-              "type": "icon",
-              "icon": "mdi:layers-outline",
-              "size": 20,
-              "color": "=item == mp ? skin.primary : skin.text"
-            },
-            {
-              "type": "text",
-              "text": "=item",
-              "size": "=size.state",
-              "color": "=item == mp ? skin.primary : skin.text"
-            }
-          ]
-        }
-      }
     },
     {
       "type": "row",
