@@ -132,7 +132,7 @@
                 },
                 "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
                 "fit": "contain",
-                "visible": "=config.show_picture == true || data.dreame.map == null"
+                "visible": "=config.show_picture != false || data.dreame.map == null"
               },
               {
                 "type": "vector",
@@ -159,7 +159,7 @@
                         "h": "=z.h",
                         "opacity": 0.55,
                         "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
-                        "visible": "=config.debug == true || config.show_picture != true"
+                        "visible": "=config.debug == true || config.show_picture == false"
                       },
                       {
                         "type": "rect",
@@ -198,6 +198,42 @@
                     ]
                   },
                   {
+                    "type": "rect",
+                    "x": 0,
+                    "y": 0,
+                    "w": "=data.dreame.map.w",
+                    "h": 2,
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": 0,
+                    "y": "=data.dreame.map.h - 2",
+                    "w": "=data.dreame.map.w",
+                    "h": 2,
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": 0,
+                    "y": 0,
+                    "w": 2,
+                    "h": "=data.dreame.map.h",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": "=data.dreame.map.w - 2",
+                    "y": 0,
+                    "w": 2,
+                    "h": "=data.dreame.map.h",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
                     "type": "repeat",
                     "items": "=data.dreame.map.centers ?? []",
                     "as": "z",
@@ -211,7 +247,7 @@
                         "align": "center",
                         "baseline": "middle",
                         "fill": "white",
-                        "visible": "=config.debug == true || config.show_picture != true"
+                        "visible": "=config.debug == true || config.show_picture == false"
                       },
                       {
                         "type": "icon",
