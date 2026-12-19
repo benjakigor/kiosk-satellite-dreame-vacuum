@@ -49,7 +49,7 @@ public final class MapGeometryTest {
         attributes.put("calibration_points", Arrays.asList(calibration(0, 0, 357, 221), calibration(1000, 0, 317, 221), calibration(0, 1000, 357, 261)));
         Map<String, Object> data = MapGeometry.zones(attributes, 600, 700);
         assert data != null && Integer.valueOf(600).equals(data.get("w"));
-        List<?> zones = (List<?>) data.get("zones");
+        List<?> zones = (List<?>) data.get("rects");
         assert zones.size() == 2;
         // The kitchen box is the bigger one, so it comes first: x 189..431, y 253..573.
         Map<?, ?> kitchen = (Map<?, ?>) zones.get(0);
@@ -63,7 +63,7 @@ public final class MapGeometryTest {
         attributes.put("calibration_points", Arrays.asList(calibration(0, 0, 100, 100), calibration(1000, 0, 100, 140), calibration(0, 1000, 60, 100)));
         data = MapGeometry.zones(attributes, 600, 700);
         assert data != null;
-        for (Object z : (List<?>) data.get("zones")) {
+        for (Object z : (List<?>) data.get("rects")) {
             Map<?, ?> zone = (Map<?, ?>) z;
             assert ((Number) zone.get("x")).doubleValue() >= 0 && ((Number) zone.get("y")).doubleValue() >= 0;
             assert ((Number) zone.get("x")).doubleValue() + ((Number) zone.get("w")).doubleValue() <= 600.01;

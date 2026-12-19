@@ -52,6 +52,7 @@ if sdk_root and (Path(sdk_root) / 'platforms').is_dir():
         subprocess.run(['javac', '-encoding', 'UTF-8', '--release', '8', '-cp', platform, '-d', out, *map(str, sources), *map(str, tests)], check=True)
         subprocess.run(['java', '-ea', '-cp', os.pathsep.join([out, platform]), 'DreamePluginTest'], check=True, cwd=root)
         subprocess.run(['java', '-ea', '-cp', os.pathsep.join([out, platform]), 'MapGeometryTest'], check=True, cwd=root)
+        subprocess.run(['java', '-ea', '-cp', os.pathsep.join([out, platform]), 'MapMaskTest'], check=True, cwd=root)
     print('Java compiled and tested')
 else:
     print('No Android SDK here: Java is compiled by the build step')

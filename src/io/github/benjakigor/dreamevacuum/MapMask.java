@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: Apache-2.0
+package io.github.benjakigor.dreamevacuum;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Cuts the map picture into the rooms' real shapes. Pixels that hold floor, anything that is not the picture's
+ * background, go to the room whose bounding box they sit in; where boxes overlap, to the room whose box they sit
+ * most centrally in. The result is a few hundred rectangles, so the card can draw and touch them.
+ */
+public final class MapMask {
+    private MapMask() {}
+
+    private static boolean floor(int argb, int bg) {
+        int alpha = argb >>> 24;
+        if (alpha < 40) return false;
+        int bgAlpha = bg >>> 24;
+        if (bgAlpha < 40) return true;
+        int dr = ((argb >> 16) & 0xFF) - ((bg >> 16) & 0xFF);
+        int dg = ((argb >> 8) & 0xFF) - ((bg >> 8) & 0xFF);
+        int db = (argb & 0xFF) - (bg & 0xFF);
+        return dr * dr + dg * dg + db * db > 18 * 18;
+    }
+
+    /** The card data, or the bounding-box data when the picture holds no floor inside the boxes. */
+    public static Map<String, Object> build(int[] argb, int width, int height, List<MapGeometry.Box> boxes) {
+        if (argb == null || argb.length < width * height || boxes.isEmpty()) return MapGeometry.fromBoxes(boxes, width, height);
+        final int bg = argb[0];
+        final int n = boxes.size();
+        final byte[] owner = new byte[width * height];   // 0 = none, else box index + 1 (at most 60 boxes)
+        long[] sumX = new long[n], sumY = new long[n], count = new long[n];
+        long floorPixels = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (!floor(argb[y * width + x], bg)) continue;
+                int best = -1;
+                double bestDistance = Double.MAX_VALUE;
+                for (int i = 0; i < n; i++) {
+                    MapGeometry.Box b = boxes.get(i);
+                    if (!b.contains(x, y)) continue;
+                    double d = Math.max(Math.abs(x - b.cx()) / (b.w / 2), Math.abs(y - b.cy()) / (b.h / 2));
+                    if (d < bestDistance) { bestDistance = d; best = i; }
+                }
+                if (best < 0) continue;
+                owner[y * width + x] = (byte) (best + 1);
+                sumX[best] += x; sumY[best] += y; count[best]++;
+                floorPixels++;
+            }
+        }
+        if (floorPixels < 200) return MapGeometry.fromBoxes(boxes, width, height);
+
+        int cell = Math.max(3, Math.round(Math.max(width, height) / 80f));
+        List<int[]> rects = cells(owner, width, height, cell, n);
+        while (rects.size() > 600) {
+            cell *= 2;
+            rects = cells(owner, width, height, cell, n);
+        }
+        List<Object> outRects = new ArrayList<>(), centers = new ArrayList<>();
+        boolean[] seen = new boolean[n];
+        for (int[] r : rects) {
+            outRects.add(MapGeometry.rect(boxes.get(r[4]).id, r[0], r[1], r[2], r[3]));
+            seen[r[4]] = true;
+        }
+        for (int i = 0; i < n; i++) {
+            MapGeometry.Box b = boxes.get(i);
+            if (!seen[i]) outRects.add(0, MapGeometry.rect(b.id, b.x, b.y, b.w, b.h));   // a room with no floor stays selectable
+            double cx = count[i] > 0 ? (double) sumX[i] / count[i] : b.cx();
+            double cy = count[i] > 0 ? (double) sumY[i] / count[i] : b.cy();
+            centers.add(MapGeometry.center(b.id, b.name, cx, cy));
+        }
+        return MapGeometry.data(width, height, outRects, centers);
+    }
+
+    /** Squares of the grid, each to the room that owns most of its floor, joined into runs and then into blocks: {x, y, w, h, box}. */
+    static List<int[]> cells(byte[] owner, int width, int height, int cell, int n) {
+        int cols = (width + cell - 1) / cell, rows = (height + cell - 1) / cell;
+        List<int[]> done = new ArrayList<>();
+        Map<Long, int[]> open = new HashMap<>();   // (box, x0, x1) -> block that can still grow downwards
+        for (int row = 0; row < rows; row++) {
+            int[] now = new int[cols];
+            for (int col = 0; col < cols; col++) {
+                int[] tally = new int[n + 1];
+                int x1 = Math.min(width, (col + 1) * cell), y1 = Math.min(height, (row + 1) * cell);
+                for (int y = row * cell; y < y1; y++) for (int x = col * cell; x < x1; x++) tally[owner[y * width + x] & 0xFF]++;
+                int best = 0;
+                for (int i = 1; i <= n; i++) if (tally[i] > (best == 0 ? 0 : tally[best])) best = i;
+                int area = (x1 - col * cell) * (y1 - row * cell);
+                now[col] = best > 0 && tally[best] * 4 >= area ? best : 0;
+            }
+            Map<Long, int[]> next = new HashMap<>();
+            for (int col = 0; col < cols; ) {
+                if (now[col] == 0) { col++; continue; }
+                int start = col;
+                while (col < cols && now[col] == now[start]) col++;
+                long key = ((long) now[start] << 40) | ((long) start << 20) | col;
+                int[] block = open.remove(key);
+                int x = start * cell, w = Math.min(width, col * cell) - x;
+                if (block == null) block = new int[] {x, row * cell, w, 0, now[start] - 1};
+                block[3] = Math.min(height, (row + 1) * cell) - block[1];
+                next.put(key, block);
+            }
+            done.addAll(open.values());   // blocks that did not continue are finished
+            open = next;
+        }
+        done.addAll(open.values());
+        return done;
+    }
+}

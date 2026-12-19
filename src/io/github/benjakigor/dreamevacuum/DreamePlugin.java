@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.benjakigor.dreamevacuum;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -101,7 +104,7 @@ public final class DreamePlugin implements KioskPlugin {
 
     /** Reads the map picture's size once per map, then publishes where the rooms are on it. */
     private void measure(Map<?, ?> attrs, String sig) {
-        int[] size = null;
+        byte[] image = null;
         String problem = null;
         try {
             String path;
@@ -111,19 +114,28 @@ public final class DreamePlugin implements KioskPlugin {
             } else {
                 for (String base : bases()) {
                     try {
-                        size = fetchSize(base, path);
+                        image = fetchImage(base, path);
                         break;
                     } catch (Exception error) {
                         problem = "could not read the map picture from " + base.replaceAll("^(https?://[^/]+).*$", "$1") + ": " + error.getMessage();
                     }
                 }
-                if (size == null && problem == null) problem = "Kiosk Satellite has no Home Assistant address, set one in the plugin settings";
+                if (image == null && problem == null) problem = "Kiosk Satellite has no Home Assistant address, set one in the plugin settings";
             }
         } catch (Throwable error) {
             problem = String.valueOf(error.getMessage());
         }
-        Map<String, Object> zones = size == null ? null : MapGeometry.zones(attrs, size[0], size[1]);
-        if (size != null && zones == null) problem = "the map camera has no room places";
+        Map<String, Object> zones = null;
+        if (image != null) {
+            int[] size = MapGeometry.pngSize(image, image.length);
+            List<MapGeometry.Box> boxes = size == null ? null : MapGeometry.boxes(attrs, size[0], size[1]);
+            if (boxes == null) {
+                problem = "the map camera has no room places";
+            } else {
+                int[] pixels = size[0] * size[1] <= 4_000_000 ? decode(image, size[0], size[1]) : null;
+                zones = MapMask.build(pixels, size[0], size[1], boxes);
+            }
+        }
         synchronized (this) {
             if (!sig.equals(signature)) return;     // a newer map arrived meanwhile
             if (zones == null) {
@@ -169,7 +181,8 @@ public final class DreamePlugin implements KioskPlugin {
         return bases;
     }
 
-    private int[] fetchSize(String base, String path) throws Exception {
+    /** The map picture's bytes: a PNG of at most 6 MB. */
+    private byte[] fetchImage(String base, String path) throws Exception {
         if (!PICTURE.matcher(path).matches()) throw new IllegalArgumentException("unexpected map picture path");
         HttpURLConnection connection = (HttpURLConnection) new URL(base + path).openConnection();
         connection.setInstanceFollowRedirects(false);
@@ -178,20 +191,34 @@ public final class DreamePlugin implements KioskPlugin {
         connection.setRequestProperty("Accept", "image/png");
         try {
             if (connection.getResponseCode() != 200) throw new IllegalStateException("Home Assistant answered " + connection.getResponseCode());
-            byte[] head = new byte[24];
-            int read = 0;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
             try (InputStream in = connection.getInputStream()) {
-                while (read < head.length) {
-                    int n = in.read(head, read, head.length - read);
-                    if (n < 0) break;
-                    read += n;
+                int n;
+                while ((n = in.read(buffer)) >= 0) {
+                    out.write(buffer, 0, n);
+                    if (out.size() > 6_000_000) throw new IllegalStateException("the map picture is too large");
                 }
             }
-            int[] size = MapGeometry.pngSize(head, read);
-            if (size == null) throw new IllegalStateException("the map picture is not a PNG");
-            return size;
+            byte[] bytes = out.toByteArray();
+            if (MapGeometry.pngSize(bytes, bytes.length) == null) throw new IllegalStateException("the map picture is not a PNG");
+            return bytes;
         } finally {
             connection.disconnect();
+        }
+    }
+
+    /** The picture's pixels as ARGB, or null when it cannot be decoded (the card then uses the rooms' boxes). */
+    private static int[] decode(byte[] png, int width, int height) {
+        try {
+            Bitmap bitmap = BitmapFactory.decodeByteArray(png, 0, png.length);
+            if (bitmap == null || bitmap.getWidth() != width || bitmap.getHeight() != height) return null;
+            int[] pixels = new int[width * height];
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+            bitmap.recycle();
+            return pixels;
+        } catch (Throwable error) {
+            return null;
         }
     }
 

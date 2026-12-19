@@ -145,16 +145,18 @@ main = {
                 {"type": "vector", "position": {"left": 0, "top": 0, "right": 0, "bottom": 0}, "fit": "contain",
                  "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                  "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
-                 "ops": [{"type": "repeat", "items": "=data.dreame.map.zones ?? []", "as": "z", "ops": [
-                     {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h", "r": 6,
-                      "fill": "=alpha(skin.primary, 0.38)", "visible": "=" + ON_MAP},
-                     {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h", "r": 6, "width": 3,
-                      "stroke": "=" + ON_MAP + " ? skin.primary : alpha(skin.primary, 0.3)"},
-                     {"type": "icon", "cx": "=z.cx", "cy": "=z.cy", "size": "=data.dreame.map.fs * 1.8",
-                      "icon": "mdi:check-circle", "fill": "skin.primary", "visible": "=" + ON_MAP},
-                     {"type": "hit", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
-                      "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map},
-                 ]}]},
+                 "ops": [
+                     {"type": "repeat", "items": "=data.dreame.map.rects ?? []", "as": "z", "ops": [
+                         {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
+                          "fill": "=alpha(skin.primary, 0.42)", "visible": "=" + ON_MAP},
+                         {"type": "hit", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
+                          "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map},
+                     ]},
+                     {"type": "repeat", "items": "=data.dreame.map.centers ?? []", "as": "z", "ops": [
+                         {"type": "icon", "cx": "=z.cx", "cy": "=z.cy", "size": "=data.dreame.map.fs * 1.8",
+                          "icon": "mdi:check-circle", "fill": "skin.primary", "visible": "=" + ON_MAP},
+                     ]},
+                 ]},
                 {"type": "box", "position": {"left": 8, "bottom": 8, "right": 8},
                  "visible": "=config.map_select != false && data.dreame.hint != null && data.dreame.map == null",
                  "padding": [4, 8], "radius": 8, "fill": "=alpha(skin.card, 0.75)",
@@ -239,9 +241,17 @@ _set = _ch[4:7]
 _btns = _ctl["children"]
 _map["flex"] = 1
 _map["visible"] = "=config.show_map != false"
+_pos = {"left": 0, "top": 0, "right": 0, "bottom": 0}
+_primary = {"type": "stack", "flex": 2, "height": 76, "children": [
+    {**btn("=st == 'paused' ? 'mdi:play-circle-outline' : 'mdi:play'", "=st == 'paused' ? 'Resume' : 'Start'", vac("vacuum.start")),
+     "position": _pos, "visible": "=st != 'cleaning'"},
+    {**btn("mdi:pause", "Pause", vac("vacuum.pause"), "st == 'cleaning'"),
+     "position": _pos, "visible": "=st == 'cleaning'"},
+]}
+for _b in _primary["children"]:
+    _b.pop("flex")
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
-    {"type": "row", "gap": 8, "children": _btns[:2]},
-    {"type": "row", "gap": 8, "children": _btns[2:]},
+    {"type": "row", "gap": 8, "children": [_primary, _btns[2], _btns[3]]},
 ] + _set}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_map, _right]}
 main["children"] = _ch[:2] + [_split] + _ch[7:]
@@ -315,7 +325,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.6.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.7.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",

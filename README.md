@@ -7,7 +7,7 @@ Needs Kiosk Satellite 2026.12.18 or newer.
 ## What it does
 
 - **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it (long press cleans only that room). The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
-- **Controls** on the right: Start/Resume, Pause, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume.
+- **Controls** on the right: one Start / Pause / Resume button, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume.
 - **Floors and rooms**: switch the saved map, tap rooms to select several, then **Clean selected**, **Selected x2**, **All rooms** or **Clear**. A long press cleans only that room. The selection is kept by the plugin itself: no Home Assistant helper is needed.
 - **Popup** (tap the header): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
 
@@ -24,8 +24,11 @@ Not included: zone and spot cleaning and no-go zones (they need map coordinates)
 
 ## Selecting rooms on the map
 
-The plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes,
-and reads the picture's size once per map. It uses the Home Assistant address Kiosk Satellite is already set up with. The plugin's **Home Assistant URL** setting only
+The plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes.
+It downloads the picture once per map, finds the floor pixels and gives each to the room whose box it sits in (the room whose
+box it sits most centrally in, where boxes overlap), so the touch areas follow the rooms' real shapes. If the picture cannot be
+decoded, the rooms' boxes are used instead.
+It uses the Home Assistant address Kiosk Satellite is already set up with. The plugin's **Home Assistant URL** setting only
 overrides it, for example with an address that reaches the picture faster. If the picture cannot be read, the card says why
 on the map and the room buttons keep working.
 Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the smaller one on top.

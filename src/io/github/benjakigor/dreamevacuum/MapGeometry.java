@@ -12,6 +12,19 @@ import java.util.Map;
 public final class MapGeometry {
     private MapGeometry() {}
 
+    /** One room's bounding box in picture pixels. */
+    public static final class Box {
+        public final int id;
+        public final String name;
+        public final double x, y, w, h;
+        Box(int id, String name, double x, double y, double w, double h) {
+            this.id = id; this.name = name; this.x = x; this.y = y; this.w = w; this.h = h;
+        }
+        public double cx() { return x + w / 2; }
+        public double cy() { return y + h / 2; }
+        public boolean contains(int px, int py) { return px >= x && px < x + w && py >= y && py < y + h; }
+    }
+
     /** Width and height of a PNG from its first 24 bytes, or null when the bytes are not a PNG. */
     public static int[] pngSize(byte[] head, int length) {
         if (length < 24) return null;
@@ -40,28 +53,28 @@ public final class MapGeometry {
     }
 
     /**
-     * The card data for the map: {w, h, fs, zones: [{id, name, x, y, w, h, cx, cy}]} in picture pixels, or null when
-     * the camera attributes do not hold what the maths needs. The picture's pixels follow the calibration points, a
-     * vacuum position (0, 0), (1000, 0) and (0, 1000) with their places in the picture, so a rotated map works too.
+     * Each room's bounding box in picture pixels, or null when the camera attributes do not hold what the maths needs.
+     * The picture's pixels follow the calibration points, a vacuum position (0, 0), (1000, 0) and (0, 1000) with their
+     * places in the picture, so a rotated map works too.
      */
-    public static Map<String, Object> zones(Map<?, ?> attributes, int width, int height) {
+    public static List<Box> boxes(Map<?, ?> attributes, int width, int height) {
         Object calibration = attributes.get("calibration_points");
         Object rooms = attributes.get("rooms");
         if (!(calibration instanceof List) || ((List<?>) calibration).size() < 3 || !(rooms instanceof Map)) return null;
-        double[] vo = null, vx = null, vy = null, mo = null, mx = null, my = null;
+        double[] mo = null, mx = null, my = null;
         for (Object entry : (List<?>) calibration) {
             double[] v = point(entry, "vacuum"), m = point(entry, "map");
             if (v == null || m == null) continue;
-            if (v[0] == 0 && v[1] == 0) { vo = v; mo = m; }
-            else if (v[0] == 1000 && v[1] == 0) { vx = v; mx = m; }
-            else if (v[0] == 0 && v[1] == 1000) { vy = v; my = m; }
+            if (v[0] == 0 && v[1] == 0) mo = m;
+            else if (v[0] == 1000 && v[1] == 0) mx = m;
+            else if (v[0] == 0 && v[1] == 1000) my = m;
         }
         if (mo == null || mx == null || my == null) return null;
         // Picture pixels per vacuum unit along each vacuum axis.
         final double ax = (mx[0] - mo[0]) / 1000, ay = (mx[1] - mo[1]) / 1000;
         final double bx = (my[0] - mo[0]) / 1000, by = (my[1] - mo[1]) / 1000;
         final double ox = mo[0], oy = mo[1];
-        List<Map<String, Object>> zones = new ArrayList<>();
+        List<Box> boxes = new ArrayList<>();
         for (Object value : ((Map<?, ?>) rooms).values()) {
             if (!(value instanceof Map)) continue;
             Map<?, ?> room = (Map<?, ?>) value;
@@ -78,35 +91,55 @@ public final class MapGeometry {
             minX = Math.max(0, minX); minY = Math.max(0, minY);
             maxX = Math.min(width, maxX); maxY = Math.min(height, maxY);
             if (maxX - minX < 4 || maxY - minY < 4) continue;
-            Map<String, Object> zone = new HashMap<>();
-            zone.put("id", (int) id);
             Object name = room.get("name");
-            zone.put("name", name instanceof String ? name : "Room " + (int) id);
-            zone.put("x", round(minX)); zone.put("y", round(minY));
-            zone.put("w", round(maxX - minX)); zone.put("h", round(maxY - minY));
-            zone.put("cx", round((minX + maxX) / 2)); zone.put("cy", round((minY + maxY) / 2));
-            zones.add(zone);
+            boxes.add(new Box((int) id, name instanceof String ? (String) name : "Room " + (int) id, minX, minY, maxX - minX, maxY - minY));
         }
-        if (zones.isEmpty() || zones.size() > 60) return null;
+        return boxes.isEmpty() || boxes.size() > 60 ? null : boxes;
+    }
+
+    /** The card data when only the bounding boxes are known: one rectangle per room, biggest first. */
+    public static Map<String, Object> zones(Map<?, ?> attributes, int width, int height) {
+        List<Box> boxes = boxes(attributes, width, height);
+        return boxes == null ? null : fromBoxes(boxes, width, height);
+    }
+
+    public static Map<String, Object> fromBoxes(List<Box> boxes, int width, int height) {
+        List<Box> sorted = new ArrayList<>(boxes);
         // Biggest first, so a small room that sits inside a bigger room's box is drawn, and touched, on top.
-        Collections.sort(zones, new Comparator<Map<String, Object>>() {
-            @Override public int compare(Map<String, Object> a, Map<String, Object> b) {
-                return Double.compare(area(b), area(a));
-            }
+        Collections.sort(sorted, new Comparator<Box>() {
+            @Override public int compare(Box a, Box b) { return Double.compare(b.w * b.h, a.w * a.h); }
         });
+        List<Object> rects = new ArrayList<>(), centers = new ArrayList<>();
+        for (Box b : sorted) {
+            rects.add(rect(b.id, b.x, b.y, b.w, b.h));
+            centers.add(center(b.id, b.name, b.cx(), b.cy()));
+        }
+        return data(width, height, rects, centers);
+    }
+
+    public static Map<String, Object> rect(int id, double x, double y, double w, double h) {
+        Map<String, Object> r = new HashMap<>();
+        r.put("id", id); r.put("x", round(x)); r.put("y", round(y)); r.put("w", round(w)); r.put("h", round(h));
+        return r;
+    }
+
+    public static Map<String, Object> center(int id, String name, double cx, double cy) {
+        Map<String, Object> c = new HashMap<>();
+        c.put("id", id); c.put("name", name); c.put("cx", round(cx)); c.put("cy", round(cy));
+        return c;
+    }
+
+    public static Map<String, Object> data(int width, int height, List<Object> rects, List<Object> centers) {
         Map<String, Object> out = new HashMap<>();
         out.put("w", width);
         out.put("h", height);
         out.put("fs", Math.max(10, Math.min(width, height) / 25));
-        out.put("zones", new ArrayList<Object>(zones));
+        out.put("rects", rects);
+        out.put("centers", centers);
         return out;
     }
 
-    private static double area(Map<String, Object> zone) {
-        return ((Number) zone.get("w")).doubleValue() * ((Number) zone.get("h")).doubleValue();
-    }
-
-    private static double round(double v) {
+    static double round(double v) {
         return Math.round(v * 10) / 10.0;
     }
 }

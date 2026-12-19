@@ -146,7 +146,7 @@
                 "ops": [
                   {
                     "type": "repeat",
-                    "items": "=data.dreame.map.zones ?? []",
+                    "items": "=data.dreame.map.rects ?? []",
                     "as": "z",
                     "ops": [
                       {
@@ -155,27 +155,7 @@
                         "y": "=z.y",
                         "w": "=z.w",
                         "h": "=z.h",
-                        "r": 6,
-                        "fill": "=alpha(skin.primary, 0.38)",
-                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
-                      },
-                      {
-                        "type": "rect",
-                        "x": "=z.x",
-                        "y": "=z.y",
-                        "w": "=z.w",
-                        "h": "=z.h",
-                        "r": 6,
-                        "width": 3,
-                        "stroke": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id) ? skin.primary : alpha(skin.primary, 0.3)"
-                      },
-                      {
-                        "type": "icon",
-                        "cx": "=z.cx",
-                        "cy": "=z.cy",
-                        "size": "=data.dreame.map.fs * 1.8",
-                        "icon": "mdi:check-circle",
-                        "fill": "skin.primary",
+                        "fill": "=alpha(skin.primary, 0.42)",
                         "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
                       },
                       {
@@ -202,6 +182,22 @@
                             "text": "='Clean ' + z.name + ' now?'"
                           }
                         }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "repeat",
+                    "items": "=data.dreame.map.centers ?? []",
+                    "as": "z",
+                    "ops": [
+                      {
+                        "type": "icon",
+                        "cx": "=z.cx",
+                        "cy": "=z.cy",
+                        "size": "=data.dreame.map.fs * 1.8",
+                        "icon": "mdi:check-circle",
+                        "fill": "skin.primary",
+                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
                       }
                     ]
                   }
@@ -270,85 +266,98 @@
               "gap": 8,
               "children": [
                 {
-                  "type": "box",
-                  "flex": 1,
-                  "padding": [
-                    10,
-                    6
-                  ],
-                  "radius": 14,
-                  "fill": "=st == 'cleaning' ? alpha(skin.primary, 0.28) : skin.box",
-                  "animate": 200,
-                  "tap": {
-                    "action": "perform-action",
-                    "perform_action": "vacuum.start",
-                    "target": {
-                      "entity_id": "=entity.id"
-                    }
-                  },
-                  "child": {
-                    "type": "column",
-                    "gap": 4,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:play",
-                        "size": 26,
-                        "color": "=st == 'cleaning' ? skin.primary : skin.text"
+                  "type": "stack",
+                  "flex": 2,
+                  "height": 76,
+                  "children": [
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.start",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
                       },
-                      {
-                        "type": "text",
-                        "text": "=st == 'paused' ? 'Resume' : 'Start'",
-                        "size": "=size.state",
-                        "align": "center"
-                      }
-                    ]
-                  }
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "=st == 'paused' ? 'mdi:play-circle-outline' : 'mdi:play'",
+                            "size": 26,
+                            "color": "skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "=st == 'paused' ? 'Resume' : 'Start'",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st != 'cleaning'"
+                    },
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "=st == 'cleaning' ? alpha(skin.primary, 0.28) : skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.pause",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
+                      },
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:pause",
+                            "size": 26,
+                            "color": "=st == 'cleaning' ? skin.primary : skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Pause",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st == 'cleaning'"
+                    }
+                  ]
                 },
-                {
-                  "type": "box",
-                  "flex": 1,
-                  "padding": [
-                    10,
-                    6
-                  ],
-                  "radius": 14,
-                  "fill": "=st == 'paused' ? alpha(skin.primary, 0.28) : skin.box",
-                  "animate": 200,
-                  "tap": {
-                    "action": "perform-action",
-                    "perform_action": "vacuum.pause",
-                    "target": {
-                      "entity_id": "=entity.id"
-                    }
-                  },
-                  "child": {
-                    "type": "column",
-                    "gap": 4,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:pause",
-                        "size": 26,
-                        "color": "=st == 'paused' ? skin.primary : skin.text"
-                      },
-                      {
-                        "type": "text",
-                        "text": "Pause",
-                        "size": "=size.state",
-                        "align": "center"
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "type": "row",
-              "gap": 8,
-              "children": [
                 {
                   "type": "box",
                   "flex": 1,
