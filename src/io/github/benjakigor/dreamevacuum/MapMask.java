@@ -103,7 +103,21 @@ public final class MapMask {
             double cy = count[i] > 0 ? (double) sumY[i] / count[i] : b.cy();
             centers.add(MapGeometry.center(b.id, b.name, cx, cy));
         }
-        return MapGeometry.data(width, height, outRects, centers);
+        Map<String, Object> out = MapGeometry.data(width, height, outRects, centers);
+        // A line for the card's debug view: what the maths saw, so a wrong shape can be told from a wrong place.
+        StringBuilder dbg = new StringBuilder(width + "x" + height + " bg=" + hex(bg) + " floor=" + floorPixels + " cell=" + cell);
+        for (int i = 0; i < n; i++) {
+            MapGeometry.Box b = boxes.get(i);
+            dbg.append(" | ").append(b.id).append(' ').append(b.name).append(' ').append(colour[i] == -1 ? "no colour" : hex(colour[i]))
+               .append(" n=").append(count[i]).append(" box=").append((int) b.x).append(',').append((int) b.y).append(',')
+               .append((int) b.w).append(',').append((int) b.h);
+        }
+        out.put("dbg", dbg.length() > 900 ? dbg.substring(0, 900) : dbg.toString());
+        return out;
+    }
+
+    private static String hex(int argb) {
+        return String.format("#%08X", argb);
     }
 
     /** Squares of the grid, each to the room that owns most of its floor, joined into runs and then into blocks: {x, y, w, h, box}. */

@@ -155,6 +155,16 @@
                         "y": "=z.y",
                         "w": "=z.w",
                         "h": "=z.h",
+                        "opacity": 0.55,
+                        "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
+                        "visible": "=config.debug == true"
+                      },
+                      {
+                        "type": "rect",
+                        "x": "=z.x",
+                        "y": "=z.y",
+                        "w": "=z.w",
+                        "h": "=z.h",
                         "fill": "=alpha(skin.primary, 0.42)",
                         "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
                       },
@@ -191,6 +201,17 @@
                     "as": "z",
                     "ops": [
                       {
+                        "type": "text",
+                        "x": "=z.cx",
+                        "y": "=z.cy",
+                        "text": "=z.id + ' ' + z.name",
+                        "size": "=data.dreame.map.fs * 1.4",
+                        "align": "center",
+                        "baseline": "middle",
+                        "fill": "white",
+                        "visible": "=config.debug == true"
+                      },
+                      {
                         "type": "icon",
                         "cx": "=z.cx",
                         "cy": "=z.cy",
@@ -210,7 +231,7 @@
                   "bottom": 8,
                   "right": 8
                 },
-                "visible": "=config.map_select != false && data.dreame.hint != null && data.dreame.map == null",
+                "visible": "=(config.map_select != false && data.dreame.hint != null && data.dreame.map == null) || config.debug == true",
                 "padding": [
                   4,
                   8
@@ -219,10 +240,10 @@
                 "fill": "=alpha(skin.card, 0.75)",
                 "child": {
                   "type": "text",
-                  "text": "='Map selection off: ' + data.dreame.hint",
+                  "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint",
                   "size": "=size.state",
                   "color": "skin.muted",
-                  "max_lines": 2
+                  "max_lines": 6
                 }
               },
               {
