@@ -8,7 +8,7 @@ Needs Kiosk Satellite 2026.12.18 or newer.
 
 - **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it (long press cleans only that room). The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
 - **Controls** on the right: one Start / Pause / Resume button, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume, cleaning times (x1, x2, x3).
-- **Floors and rooms**: switch the saved map, tap rooms to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. **All rooms**, **Clear** and **Clean selected** sit under the room buttons. A long press on a room cleans only that room. The selection is kept by the plugin itself: no Home Assistant helper is needed.
+- **Floors and rooms**: switch the saved map, tap rooms to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. A long press on a room cleans only that room. The selection is kept by the plugin itself: no Home Assistant helper is needed.
 - **Popup** (tap the header): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
 
 Not included: zone and spot cleaning and no-go zones (they need map coordinates). Use the Dreame Vacuum Map Card for those.
@@ -41,7 +41,7 @@ Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the sm
 
 - The plugin never receives Home Assistant credentials. It acts through Kiosk Satellite's own connection.
 - It makes two kinds of Home Assistant call: `dreame_vacuum.vacuum_clean_segment` and `vacuum.start`, on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
-- It reads one entity (the vacuum's `rooms` attribute) for **All rooms**, and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
+- It reads one entity (the vacuum's `rooms` attribute), and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
 - Declared capabilities: `dashboard.card`, `host.read`, `ha`.
 - The repository holds no addresses, tokens or credentials. Releases are built and attached by GitHub Actions only.
 

@@ -120,6 +120,7 @@
           "child": {
             "type": "stack",
             "height": "=config.map_height ?? 300",
+            "width": "=(config.map_height ?? 300) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
             "children": [
               {
                 "type": "image",
@@ -403,7 +404,7 @@
                           },
                           {
                             "type": "text",
-                            "text": "=nsel > 0 ? 'Clean ' + nsel + (nsel == 1 ? ' room' : ' rooms') : 'Start'",
+                            "text": "=nsel > 0 ? 'Start ' + nsel + ' selected' : 'Start all rooms'",
                             "size": "=size.state",
                             "align": "center"
                           }
@@ -755,10 +756,49 @@
       }
     },
     {
-      "type": "text",
-      "color": "skin.muted",
-      "size": "=size.state",
-      "text": "Rooms · tap to select, long press to clean one room now"
+      "type": "row",
+      "gap": 8,
+      "align": "center",
+      "children": [
+        {
+          "type": "text",
+          "color": "skin.muted",
+          "size": "=size.state",
+          "flex": 1,
+          "text": "Rooms · tap to select, long press to clean one room now"
+        },
+        {
+          "type": "box",
+          "visible": "=selon && nsel > 0",
+          "padding": [
+            6,
+            12
+          ],
+          "radius": 12,
+          "fill": "skin.box",
+          "tap": {
+            "action": "navigate",
+            "navigation_path": "='ks://plugin/dreame-vacuum/clear/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
+          },
+          "child": {
+            "type": "row",
+            "gap": 6,
+            "align": "center",
+            "children": [
+              {
+                "type": "icon",
+                "icon": "mdi:close-circle-outline",
+                "size": 18
+              },
+              {
+                "type": "text",
+                "text": "Clear",
+                "size": "=size.state"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "type": "repeat",
@@ -816,118 +856,6 @@
       "visible": "=len(rooms) == 0",
       "text": "No rooms on the selected map.",
       "color": "skin.muted"
-    },
-    {
-      "type": "row",
-      "gap": 8,
-      "visible": "=selon",
-      "children": [
-        {
-          "type": "box",
-          "flex": 1,
-          "padding": [
-            10,
-            6
-          ],
-          "radius": 14,
-          "fill": "skin.box",
-          "animate": 200,
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/all/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
-          },
-          "child": {
-            "type": "column",
-            "gap": 4,
-            "align": "center",
-            "children": [
-              {
-                "type": "icon",
-                "icon": "mdi:select-all",
-                "size": 26,
-                "color": "skin.text"
-              },
-              {
-                "type": "text",
-                "text": "All rooms",
-                "size": "=size.state",
-                "align": "center"
-              }
-            ]
-          }
-        },
-        {
-          "type": "box",
-          "flex": 1,
-          "padding": [
-            10,
-            6
-          ],
-          "radius": 14,
-          "fill": "skin.box",
-          "animate": 200,
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clear/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
-          },
-          "child": {
-            "type": "column",
-            "gap": 4,
-            "align": "center",
-            "children": [
-              {
-                "type": "icon",
-                "icon": "mdi:close-circle-outline",
-                "size": 26,
-                "color": "skin.text"
-              },
-              {
-                "type": "text",
-                "text": "Clear",
-                "size": "=size.state",
-                "align": "center"
-              }
-            ]
-          }
-        },
-        {
-          "type": "box",
-          "flex": 1,
-          "padding": [
-            10,
-            6
-          ],
-          "radius": 14,
-          "fill": "=nsel > 0 ? alpha(skin.primary, 0.28) : skin.box",
-          "animate": 200,
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)",
-            "confirmation": {
-              "text": "='Clean ' + nsel + ' selected room(s) ' + (data.dreame.repeats ?? 1) + ' time(s)?'"
-            }
-          },
-          "child": {
-            "type": "column",
-            "gap": 4,
-            "align": "center",
-            "children": [
-              {
-                "type": "icon",
-                "icon": "mdi:play-circle-outline",
-                "size": 26,
-                "color": "=nsel > 0 ? skin.primary : skin.text"
-              },
-              {
-                "type": "text",
-                "text": "='Clean selected (' + nsel + ')'",
-                "size": "=size.state",
-                "align": "center"
-              }
-            ]
-          }
-        }
-      ]
     }
   ]
 }
