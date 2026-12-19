@@ -55,3 +55,9 @@ python3 tools/build.py --android-platform 35    # builds dist/dreame-vacuum-<ver
 ## Release
 
 Publish a GitHub release tagged `vX.Y.Z`. The workflow tests, builds and attaches the ZIP, its SHA-256 and the manifest.
+
+## About this project
+
+This plugin was built with the help of [Claude](https://claude.ai) (Anthropic's AI assistant), working with the repository owner:
+Claude researched the Dreame app, the Home Assistant integration and the Kiosk Satellite plugin SDK, and wrote the card templates, the Java plugin and the tests.
+The owner directed the design and tests it on a real kiosk. Treat it as community software: read the code before you install it.
