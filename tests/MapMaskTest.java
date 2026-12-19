@@ -17,6 +17,16 @@ public final class MapMaskTest {
         }
     }
 
+    static MapGeometry.Box box(int id, double x, double y, double w, double h, double lx, double ly) {
+        try {
+            java.lang.reflect.Constructor<MapGeometry.Box> c = MapGeometry.Box.class.getDeclaredConstructor(int.class, String.class, double.class, double.class, double.class, double.class, double.class, double.class);
+            c.setAccessible(true);
+            return c.newInstance(id, "Room " + id, x, y, w, h, lx, ly);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     static boolean covered(List<?> rects, int id, int px, int py) {
         for (Object o : rects) {
             Map<?, ?> r = (Map<?, ?>) o;
@@ -47,6 +57,18 @@ public final class MapMaskTest {
         assert covered(rects, 2, 100, 80) : "the notch belongs to room 2";
         assert !covered(rects, 1, 100, 80) : "room 1 must not cover the notch";
         assert !covered(rects, 1, 5, 5) && !covered(rects, 2, 155, 115) : "background stays uncovered";
+
+        // Colour decides where boxes disagree: room 1's box is huge and its centre is in the middle of the map,
+        // but the bottom-right quarter is drawn in room 2's colour.
+        int red = 0xFFCC3333, green = 0xFF33CC33;
+        int[] two = new int[w * h];
+        for (int y = 10; y < 110; y++) for (int x = 10; x < 150; x++) two[y * w + x] = (x >= 80 && y >= 60) ? green : red;
+        List<MapGeometry.Box> shared = Arrays.asList(box(1, 10, 10, 140, 100, 30, 30), box(2, 60, 40, 90, 70, 120, 90));
+        Map<String, Object> coloured = MapMask.build(two, w, h, shared);
+        List<?> parts = (List<?>) coloured.get("rects");
+        assert covered(parts, 2, 110, 85) : "the green quarter belongs to room 2";
+        assert covered(parts, 1, 30, 30) && !covered(parts, 2, 30, 30) : "the red part belongs to room 1";
+        assert !covered(parts, 1, 110, 85) : "room 1 must not take the green quarter";
 
         // Without floor in the picture the boxes themselves are used, so rooms stay selectable.
         Map<String, Object> fallback = MapMask.build(new int[w * h], w, h, boxes);

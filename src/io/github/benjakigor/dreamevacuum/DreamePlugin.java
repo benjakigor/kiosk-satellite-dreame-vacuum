@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import me.jxl.kiosk.plugins.KioskPlugin;
@@ -27,8 +28,8 @@ import me.jxl.kiosk.plugins.PluginHost;
  *
  * <p>The card runs the commands below through {@code ks://plugin/dreame-vacuum/...} links. The picked rooms are
  * published as card data {@code dreame.sel}, a list of {@code entity|map|roomId} tokens that the card template reads.
- * The only Home Assistant call the plugin ever makes is {@code dreame_vacuum.vacuum_clean_segment} on the vacuum it
- * was given, and only after the arguments pass the checks below.
+ * The only Home Assistant calls the plugin makes are {@code dreame_vacuum.vacuum_clean_segment} and {@code vacuum.start} on
+ * the vacuum it was given, and only after the arguments pass the checks below.
  */
 public final class DreamePlugin implements KioskPlugin {
     private static final Pattern ENTITY = Pattern.compile("vacuum\\.[a-z0-9_]{1,60}");
@@ -41,6 +42,7 @@ public final class DreamePlugin implements KioskPlugin {
     private PluginHost host;
     private final Set<String> selected = new LinkedHashSet<>();
     private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private int repeats = 1;        // cleaning times for the next run, 1 to 3
     private String vacuum = "";
     private String haUrl = "";
     private String camera;          // camera.<name>_map, watched for the room places
@@ -244,8 +246,13 @@ public final class DreamePlugin implements KioskPlugin {
                     selectAll(entity, map, prefix);
                     break;
                 case "clean":
-                    int repeats = args.size() >= 3 && args.get(2).matches("[1-3]") ? Integer.parseInt(args.get(2)) : 1;
-                    clean(entity, prefix, repeats);
+                    clean(entity, prefix, args.size() >= 3 && args.get(2).matches("[1-3]") ? Integer.parseInt(args.get(2)) : currentRepeats());
+                    break;
+                case "repeats":
+                    if (args.size() >= 3 && args.get(2).matches("[1-3]")) setRepeats(Integer.parseInt(args.get(2)));
+                    break;
+                case "start":
+                    start(entity, map, prefix);
                     break;
                 default:
                     break;
@@ -285,8 +292,15 @@ public final class DreamePlugin implements KioskPlugin {
         return ids;
     }
 
-    /** Reads the vacuum's rooms for the current map and selects every one of them. */
-    private void selectAll(String entity, String map, String prefix) {
+    private synchronized int currentRepeats() { return repeats; }
+
+    private synchronized void setRepeats(int value) {
+        repeats = value;
+        publish();
+    }
+
+    /** Reads the vacuum's rooms for the map and hands their ids over. */
+    private void roomIds(String entity, String map, Consumer<List<Integer>> then) {
         host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", entity), (ok, data, error) -> {
             if (!ok || !(data instanceof Map)) {
                 host.status("Could not read " + entity + ": " + error, true);
@@ -297,25 +311,61 @@ public final class DreamePlugin implements KioskPlugin {
             Object floor = rooms instanceof Map ? ((Map<?, ?>) rooms).get(map) : null;
             Iterable<?> entries = floor instanceof List ? (List<?>) floor
                     : floor instanceof Map ? ((Map<?, ?>) floor).values() : Collections.emptyList();
+            List<Integer> ids = new ArrayList<>();
+            for (Object entry : entries) {
+                Object id = entry instanceof Map ? ((Map<?, ?>) entry).get("id") : null;
+                if (id instanceof Number) ids.add(((Number) id).intValue());
+            }
+            then.accept(ids);
+        });
+    }
+
+    private void selectAll(String entity, String map, String prefix) {
+        roomIds(entity, map, ids -> {
             synchronized (DreamePlugin.this) {
-                for (Object entry : entries) {
-                    Object id = entry instanceof Map ? ((Map<?, ?>) entry).get("id") : null;
-                    if (id instanceof Number && selected.size() < MAX_TOKENS) selected.add(prefix + ((Number) id).intValue());
-                }
+                for (int id : ids) if (selected.size() < MAX_TOKENS) selected.add(prefix + id);
                 publish();
             }
         });
     }
 
-    private void clean(String entity, String prefix, int repeats) {
+    /** Start: the picked rooms if there are any, else the whole map, as many times as set. */
+    private void start(String entity, String map, String prefix) {
+        if (!picked(prefix).isEmpty()) {
+            clean(entity, prefix, currentRepeats());
+            return;
+        }
+        int times = currentRepeats();
+        if (times == 1) {
+            Map<String, Object> message = new HashMap<>();
+            message.put("type", "call_service");
+            message.put("domain", "vacuum");
+            message.put("service", "start");
+            message.put("target", Collections.singletonMap("entity_id", entity));
+            host.haCall(message, (ok, result, error) -> {
+                if (!ok) host.status("Start failed: " + error, true);
+            });
+            return;
+        }
+        roomIds(entity, map, ids -> {
+            if (!ids.isEmpty()) callClean(entity, ids, times, null);
+        });
+    }
+
+    private void clean(String entity, String prefix, int times) {
         List<Integer> ids = picked(prefix);
         if (ids.isEmpty()) {
             host.status("No rooms selected", false);
             return;
         }
+        callClean(entity, ids, times, prefix);
+    }
+
+    /** The one call the plugin makes to Home Assistant for cleaning. Clears the picked rooms with {@code clearPrefix} when it works. */
+    private void callClean(String entity, List<Integer> ids, int times, String clearPrefix) {
         Map<String, Object> data = new HashMap<>();
         data.put("segments", new ArrayList<Object>(ids));
-        data.put("repeats", repeats);
+        data.put("repeats", times);
         Map<String, Object> message = new HashMap<>();
         message.put("type", "call_service");
         message.put("domain", "dreame_vacuum");
@@ -328,8 +378,9 @@ public final class DreamePlugin implements KioskPlugin {
                 return;
             }
             host.status("Cleaning " + ids.size() + " room(s)", false);
+            if (clearPrefix == null) return;
             synchronized (DreamePlugin.this) {
-                removeWithPrefix(prefix);
+                removeWithPrefix(clearPrefix);
                 publish();
             }
         });
@@ -339,6 +390,7 @@ public final class DreamePlugin implements KioskPlugin {
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("sel", new ArrayList<Object>(selected));
+            data.put("repeats", repeats);
             if (mapData != null) data.put("map", mapData);
             else if (hint != null) data.put("hint", hint.length() > 160 ? hint.substring(0, 160) : hint);
             host.publishCardData("dreame", data);

@@ -93,6 +93,25 @@ public final class DreamePluginTest {
         assert published.size() == 4 : published;
         plugin.execute("clear", args("vacuum.l10s_pro", "Groundfloor"));
         assert published.equals(Arrays.asList("vacuum.l10s_pro|Firstfloor|2")) : published;
+        // Start with nothing picked: the whole house with vacuum.start, or all rooms when cleaning more than once.
+        plugin.execute("clear", args("vacuum.l10s_pro", "Firstfloor"));
+        assert published.isEmpty() : published;
+        calls.clear();
+        plugin.execute("start", args("vacuum.l10s_pro", "Groundfloor"));
+        assert calls.size() == 1 && "vacuum".equals(calls.get(0).get("domain")) && "start".equals(calls.get(0).get("service")) : calls;
+        plugin.execute("repeats", args("vacuum.l10s_pro", "Groundfloor", "3"));
+        plugin.execute("repeats", args("vacuum.l10s_pro", "Groundfloor", "9"));   // out of range, ignored
+        calls.clear();
+        plugin.execute("start", args("vacuum.l10s_pro", "Groundfloor"));
+        assert calls.size() == 1 && "vacuum_clean_segment".equals(calls.get(0).get("service")) : calls;
+        @SuppressWarnings("unchecked") Map<String, Object> all = (Map<String, Object>) calls.get(0).get("service_data");
+        assert Arrays.asList(1, 2, 3).equals(all.get("segments")) && Integer.valueOf(3).equals(all.get("repeats")) : all;
+        // Start with rooms picked cleans only those, with the set number of times.
+        plugin.execute("toggle", args("vacuum.l10s_pro", "Groundfloor", "2"));
+        calls.clear();
+        plugin.execute("start", args("vacuum.l10s_pro", "Groundfloor"));
+        @SuppressWarnings("unchecked") Map<String, Object> some = (Map<String, Object>) calls.get(0).get("service_data");
+        assert Arrays.asList(2).equals(some.get("segments")) && Integer.valueOf(3).equals(some.get("repeats")) : some;
         System.out.println("DreamePluginTest OK");
     }
 }

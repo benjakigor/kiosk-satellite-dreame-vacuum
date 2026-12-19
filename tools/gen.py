@@ -72,14 +72,13 @@ room_direct["confirmation"] = {"text": "='Clean ' + item.name + ' now?'"}
 room_direct_hold = clean_rooms("=item.id", 2)
 room_direct_hold["confirmation"] = {"text": "='Clean ' + item.name + ' twice?'"}
 
-room_hold_sel = clean_rooms("=item.id")  # in selection mode a long press cleans just this room
+room_hold_sel = clean_rooms("=item.id", "=data.dreame.repeats ?? 1")  # in selection mode a long press cleans just this room
 room_hold_sel["confirmation"] = {"text": "='Clean only ' + item.name + ' now?'"}
 
-sel_start = plugin_cmd("clean", " + '/1'", "='Clean ' + nsel + ' selected room(s)?'")
-sel_start2 = plugin_cmd("clean", " + '/2'", "='Clean ' + nsel + ' selected room(s) twice?'")
+sel_start = plugin_cmd("clean", "", "='Clean ' + nsel + ' selected room(s) ' + (data.dreame.repeats ?? 1) + ' time(s)?'")
 
 ON_MAP = "contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
-room_hold_map = clean_rooms("=z.id")
+room_hold_map = clean_rooms("=z.id", "=data.dreame.repeats ?? 1")
 room_hold_map["confirmation"] = {"text": "='Clean ' + z.name + ' now?'"}
 
 def cap_chips(title, items_expr, id_expr, label_expr=None, icon_expr=None, visible=None):
@@ -184,6 +183,11 @@ main = {
                   eid("select", "suction_level")),
         cap_chips("Water volume", "=attr(" + eid("select", "water_volume") + ", 'options') ?? []",
                   eid("select", "water_volume"), visible="=mode != 'sweeping'"),
+        {"type": "column", "gap": 6, "align": "start", "children": [
+            {"type": "text", "text": "Cleaning times", "color": "skin.muted", "size": "=size.state"},
+            {"type": "repeat", "items": "=[1, 2, 3]", "direction": "wrap", "gap": 8,
+             "template": chip("='×' + item", "item == (data.dreame.repeats ?? 1)", plugin_cmd("repeats", " + '/' + item"))},
+        ]},
         {   # floors
             "type": "repeat", "items": "=floors", "direction": "row", "gap": 8, "visible": "=len(floors) > 1",
             "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline"),
@@ -208,10 +212,9 @@ main = {
         {   # selection bar (only with the selection helper)
             "type": "row", "gap": 8, "visible": "=selon",
             "children": [
-                btn("mdi:play-circle-outline", "='Clean selected (' + nsel + ')'", sel_start, "nsel > 0"),
-                btn("mdi:numeric-2-circle-outline", "Selected ×2", sel_start2),
                 btn("mdi:select-all", "All rooms", plugin_cmd("all")),
                 btn("mdi:close-circle-outline", "Clear", plugin_cmd("clear")),
+                btn("mdi:play-circle-outline", "='Clean selected (' + nsel + ')'", sel_start, "nsel > 0"),
             ],
         },
     ],
@@ -237,16 +240,18 @@ main["children"][rooms_idx]["template"] = room_box()
 # layout: map on the left, controls and cleaning settings on the right
 _ch = main["children"]
 _map, _ctl = _ch[2], _ch[3]
-_set = _ch[4:7]
+_set = _ch[4:8]
 _btns = _ctl["children"]
 _map["flex"] = 1
 _map["visible"] = "=config.show_map != false"
 _pos = {"left": 0, "top": 0, "right": 0, "bottom": 0}
 _primary = {"type": "stack", "flex": 2, "height": 76, "children": [
-    {**btn("=st == 'paused' ? 'mdi:play-circle-outline' : 'mdi:play'", "=st == 'paused' ? 'Resume' : 'Start'", vac("vacuum.start")),
-     "position": _pos, "visible": "=st != 'cleaning'"},
     {**btn("mdi:pause", "Pause", vac("vacuum.pause"), "st == 'cleaning'"),
      "position": _pos, "visible": "=st == 'cleaning'"},
+    {**btn("mdi:play-circle-outline", "Resume", vac("vacuum.start")),
+     "position": _pos, "visible": "=st == 'paused'"},
+    {**btn("mdi:play", "=nsel > 0 ? 'Clean ' + nsel + (nsel == 1 ? ' room' : ' rooms') : 'Start'", plugin_cmd("start")),
+     "position": _pos, "visible": "=st != 'cleaning' && st != 'paused'"},
 ]}
 for _b in _primary["children"]:
     _b.pop("flex")
@@ -254,7 +259,7 @@ _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children"
     {"type": "row", "gap": 8, "children": [_primary, _btns[2], _btns[3]]},
 ] + _set}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_map, _right]}
-main["children"] = _ch[:2] + [_split] + _ch[7:]
+main["children"] = _ch[:2] + [_split] + _ch[8:]
 dump("assets/cards/vacuum.json", main)
 
 # ---------------------------------------------------------------- popup
@@ -325,7 +330,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.7.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.8.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -338,7 +343,8 @@ manifest = {
     ],
     "commands": [
         {"id": "toggle", "title": "Toggle room selection"}, {"id": "all", "title": "Select all rooms"},
-        {"id": "clear", "title": "Clear room selection"}, {"id": "clean", "title": "Clean selected rooms"}],
+        {"id": "clear", "title": "Clear room selection"}, {"id": "clean", "title": "Clean selected rooms"},
+        {"id": "start", "title": "Start cleaning"}, {"id": "repeats", "title": "Set cleaning times"}],
     "dashboard": {"cards": [{
         "key": "vacuum", "name": "Dreame Vacuum",
         "description": "Status, controls, mode, suction, water, rooms per floor and settings.",

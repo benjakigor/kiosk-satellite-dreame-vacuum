@@ -176,7 +176,7 @@
                           },
                           "data": {
                             "segments": "=z.id",
-                            "repeats": 1
+                            "repeats": "=data.dreame.repeats ?? 1"
                           },
                           "confirmation": {
                             "text": "='Clean ' + z.name + ' now?'"
@@ -277,49 +277,6 @@
                         6
                       ],
                       "radius": 14,
-                      "fill": "skin.box",
-                      "animate": 200,
-                      "tap": {
-                        "action": "perform-action",
-                        "perform_action": "vacuum.start",
-                        "target": {
-                          "entity_id": "=entity.id"
-                        }
-                      },
-                      "child": {
-                        "type": "column",
-                        "gap": 4,
-                        "align": "center",
-                        "children": [
-                          {
-                            "type": "icon",
-                            "icon": "=st == 'paused' ? 'mdi:play-circle-outline' : 'mdi:play'",
-                            "size": 26,
-                            "color": "skin.text"
-                          },
-                          {
-                            "type": "text",
-                            "text": "=st == 'paused' ? 'Resume' : 'Start'",
-                            "size": "=size.state",
-                            "align": "center"
-                          }
-                        ]
-                      },
-                      "position": {
-                        "left": 0,
-                        "top": 0,
-                        "right": 0,
-                        "bottom": 0
-                      },
-                      "visible": "=st != 'cleaning'"
-                    },
-                    {
-                      "type": "box",
-                      "padding": [
-                        10,
-                        6
-                      ],
-                      "radius": 14,
                       "fill": "=st == 'cleaning' ? alpha(skin.primary, 0.28) : skin.box",
                       "animate": 200,
                       "tap": {
@@ -355,6 +312,89 @@
                         "bottom": 0
                       },
                       "visible": "=st == 'cleaning'"
+                    },
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.start",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
+                      },
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:play-circle-outline",
+                            "size": 26,
+                            "color": "skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Resume",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st == 'paused'"
+                    },
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "navigate",
+                        "navigation_path": "='ks://plugin/dreame-vacuum/start/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
+                      },
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:play",
+                            "size": 26,
+                            "color": "skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "=nsel > 0 ? 'Clean ' + nsel + (nsel == 1 ? ' room' : ' rooms') : 'Start'",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st != 'cleaning' && st != 'paused'"
                     }
                   ]
                 },
@@ -596,6 +636,52 @@
                 }
               ],
               "visible": "=mode != 'sweeping'"
+            },
+            {
+              "type": "column",
+              "gap": 6,
+              "align": "start",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Cleaning times",
+                  "color": "skin.muted",
+                  "size": "=size.state"
+                },
+                {
+                  "type": "repeat",
+                  "items": "=[1, 2, 3]",
+                  "direction": "wrap",
+                  "gap": 8,
+                  "template": {
+                    "type": "box",
+                    "padding": [
+                      9,
+                      14
+                    ],
+                    "radius": 14,
+                    "animate": 200,
+                    "fill": "=item == (data.dreame.repeats ?? 1) ? alpha(skin.primary, 0.28) : skin.box",
+                    "tap": {
+                      "action": "navigate",
+                      "navigation_path": "='ks://plugin/dreame-vacuum/repeats/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + item"
+                    },
+                    "child": {
+                      "type": "row",
+                      "gap": 8,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "='×' + item",
+                          "size": "=size.state",
+                          "color": "=item == (data.dreame.repeats ?? 1) ? skin.primary : skin.text"
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
             }
           ]
         }
@@ -679,7 +765,7 @@
           },
           "data": {
             "segments": "=item.id",
-            "repeats": 1
+            "repeats": "=data.dreame.repeats ?? 1"
           },
           "confirmation": {
             "text": "='Clean only ' + item.name + ' now?'"
@@ -715,80 +801,6 @@
       "gap": 8,
       "visible": "=selon",
       "children": [
-        {
-          "type": "box",
-          "flex": 1,
-          "padding": [
-            10,
-            6
-          ],
-          "radius": 14,
-          "fill": "=nsel > 0 ? alpha(skin.primary, 0.28) : skin.box",
-          "animate": 200,
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/1'",
-            "confirmation": {
-              "text": "='Clean ' + nsel + ' selected room(s)?'"
-            }
-          },
-          "child": {
-            "type": "column",
-            "gap": 4,
-            "align": "center",
-            "children": [
-              {
-                "type": "icon",
-                "icon": "mdi:play-circle-outline",
-                "size": 26,
-                "color": "=nsel > 0 ? skin.primary : skin.text"
-              },
-              {
-                "type": "text",
-                "text": "='Clean selected (' + nsel + ')'",
-                "size": "=size.state",
-                "align": "center"
-              }
-            ]
-          }
-        },
-        {
-          "type": "box",
-          "flex": 1,
-          "padding": [
-            10,
-            6
-          ],
-          "radius": 14,
-          "fill": "skin.box",
-          "animate": 200,
-          "tap": {
-            "action": "navigate",
-            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/2'",
-            "confirmation": {
-              "text": "='Clean ' + nsel + ' selected room(s) twice?'"
-            }
-          },
-          "child": {
-            "type": "column",
-            "gap": 4,
-            "align": "center",
-            "children": [
-              {
-                "type": "icon",
-                "icon": "mdi:numeric-2-circle-outline",
-                "size": 26,
-                "color": "skin.text"
-              },
-              {
-                "type": "text",
-                "text": "Selected ×2",
-                "size": "=size.state",
-                "align": "center"
-              }
-            ]
-          }
-        },
         {
           "type": "box",
           "flex": 1,
@@ -851,6 +863,43 @@
               {
                 "type": "text",
                 "text": "Clear",
+                "size": "=size.state",
+                "align": "center"
+              }
+            ]
+          }
+        },
+        {
+          "type": "box",
+          "flex": 1,
+          "padding": [
+            10,
+            6
+          ],
+          "radius": 14,
+          "fill": "=nsel > 0 ? alpha(skin.primary, 0.28) : skin.box",
+          "animate": 200,
+          "tap": {
+            "action": "navigate",
+            "navigation_path": "='ks://plugin/dreame-vacuum/clean/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)",
+            "confirmation": {
+              "text": "='Clean ' + nsel + ' selected room(s) ' + (data.dreame.repeats ?? 1) + ' time(s)?'"
+            }
+          },
+          "child": {
+            "type": "column",
+            "gap": 4,
+            "align": "center",
+            "children": [
+              {
+                "type": "icon",
+                "icon": "mdi:play-circle-outline",
+                "size": 26,
+                "color": "=nsel > 0 ? skin.primary : skin.text"
+              },
+              {
+                "type": "text",
+                "text": "='Clean selected (' + nsel + ')'",
                 "size": "=size.state",
                 "align": "center"
               }

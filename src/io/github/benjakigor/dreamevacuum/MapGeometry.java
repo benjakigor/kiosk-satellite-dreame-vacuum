@@ -17,8 +17,13 @@ public final class MapGeometry {
         public final int id;
         public final String name;
         public final double x, y, w, h;
+        /** Where the picture puts the room's label, the best place to sample the room's colour. */
+        public final double lx, ly;
         Box(int id, String name, double x, double y, double w, double h) {
-            this.id = id; this.name = name; this.x = x; this.y = y; this.w = w; this.h = h;
+            this(id, name, x, y, w, h, x + w / 2, y + h / 2);
+        }
+        Box(int id, String name, double x, double y, double w, double h, double lx, double ly) {
+            this.id = id; this.name = name; this.x = x; this.y = y; this.w = w; this.h = h; this.lx = lx; this.ly = ly;
         }
         public double cx() { return x + w / 2; }
         public double cy() { return y + h / 2; }
@@ -92,7 +97,14 @@ public final class MapGeometry {
             maxX = Math.min(width, maxX); maxY = Math.min(height, maxY);
             if (maxX - minX < 4 || maxY - minY < 4) continue;
             Object name = room.get("name");
-            boxes.add(new Box((int) id, name instanceof String ? (String) name : "Room " + (int) id, minX, minY, maxX - minX, maxY - minY));
+            double lvx = num(room.get("x")), lvy = num(room.get("y"));
+            double lx = minX + (maxX - minX) / 2, ly = minY + (maxY - minY) / 2;
+            if (!Double.isNaN(lvx) && !Double.isNaN(lvy)) {
+                lx = ox + ax * lvx + bx * lvy;
+                ly = oy + ay * lvx + by * lvy;
+            }
+            boxes.add(new Box((int) id, name instanceof String ? (String) name : "Room " + (int) id,
+                    minX, minY, maxX - minX, maxY - minY, Math.min(width - 1, Math.max(0, lx)), Math.min(height - 1, Math.max(0, ly))));
         }
         return boxes.isEmpty() || boxes.size() > 60 ? null : boxes;
     }

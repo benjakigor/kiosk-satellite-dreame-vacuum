@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "dreame-vacuum",
   "name": "Dreame Vacuum Card",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
@@ -50,6 +50,14 @@
     {
       "id": "clean",
       "title": "Clean selected rooms"
+    },
+    {
+      "id": "start",
+      "title": "Start cleaning"
+    },
+    {
+      "id": "repeats",
+      "title": "Set cleaning times"
     }
   ],
   "dashboard": {

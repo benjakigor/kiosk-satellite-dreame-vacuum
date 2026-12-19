@@ -8,8 +8,9 @@ import java.util.Map;
 
 /**
  * Cuts the map picture into the rooms' real shapes. Pixels that hold floor, anything that is not the picture's
- * background, go to the room whose bounding box they sit in; where boxes overlap, to the room whose box they sit
- * most centrally in. The result is a few hundred rectangles, so the card can draw and touch them.
+ * background, can only belong to a room whose bounding box they sit in. Where several boxes hold the pixel, the room
+ * wins whose colour, sampled around its label, is closest, and, for rooms drawn alike, whose box the pixel sits most
+ * centrally in. The result is a few hundred rectangles, so the card can draw and touch them.
  */
 public final class MapMask {
     private MapMask() {}
@@ -25,6 +26,34 @@ public final class MapMask {
         return dr * dr + dg * dg + db * db > 18 * 18;
     }
 
+    private static double distance(int a, int b) {
+        int dr = ((a >> 16) & 0xFF) - ((b >> 16) & 0xFF), dg = ((a >> 8) & 0xFF) - ((b >> 8) & 0xFF), db = (a & 0xFF) - (b & 0xFF);
+        return Math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    /** The commonest floor colour on rings around the room's label, or -1. The label itself sits in the middle and is skipped. */
+    static int sample(int[] argb, int width, int height, int bg, MapGeometry.Box room) {
+        int base = Math.max(6, Math.min(width, height) / 60);
+        Map<Integer, int[]> buckets = new HashMap<>();   // quantised colour -> {count, r, g, b}
+        for (int ring = 1; ring <= 3; ring++) {
+            for (int a = 0; a < 16; a++) {
+                double angle = a * Math.PI / 8;
+                int x = (int) Math.round(room.lx + Math.cos(angle) * base * ring);
+                int y = (int) Math.round(room.ly + Math.sin(angle) * base * ring);
+                if (x < 0 || y < 0 || x >= width || y >= height || !room.contains(x, y)) continue;
+                int c = argb[y * width + x];
+                if (!floor(c, bg)) continue;
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                int[] bucket = buckets.computeIfAbsent(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4), k -> new int[4]);
+                bucket[0]++; bucket[1] += r; bucket[2] += g; bucket[3] += b;
+            }
+        }
+        int[] best = null;
+        for (int[] bucket : buckets.values()) if (best == null || bucket[0] > best[0]) best = bucket;
+        if (best == null) return -1;
+        return 0xFF000000 | ((best[1] / best[0]) << 16) | ((best[2] / best[0]) << 8) | (best[3] / best[0]);
+    }
+
     /** The card data, or the bounding-box data when the picture holds no floor inside the boxes. */
     public static Map<String, Object> build(int[] argb, int width, int height, List<MapGeometry.Box> boxes) {
         if (argb == null || argb.length < width * height || boxes.isEmpty()) return MapGeometry.fromBoxes(boxes, width, height);
@@ -32,6 +61,8 @@ public final class MapMask {
         final int n = boxes.size();
         final byte[] owner = new byte[width * height];   // 0 = none, else box index + 1 (at most 60 boxes)
         long[] sumX = new long[n], sumY = new long[n], count = new long[n];
+        final int[] colour = new int[n];     // each room's own floor colour, or -1 when none could be sampled
+        for (int i = 0; i < n; i++) colour[i] = sample(argb, width, height, bg, boxes.get(i));
         long floorPixels = 0;
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -42,6 +73,7 @@ public final class MapMask {
                     MapGeometry.Box b = boxes.get(i);
                     if (!b.contains(x, y)) continue;
                     double d = Math.max(Math.abs(x - b.cx()) / (b.w / 2), Math.abs(y - b.cy()) / (b.h / 2));
+                    if (colour[i] != -1) d += distance(argb[y * width + x], colour[i]) / 32.0;
                     if (d < bestDistance) { bestDistance = d; best = i; }
                 }
                 if (best < 0) continue;
