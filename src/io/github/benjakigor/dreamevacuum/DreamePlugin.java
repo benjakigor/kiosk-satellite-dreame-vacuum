@@ -42,6 +42,7 @@ public final class DreamePlugin implements KioskPlugin {
     private PluginHost host;
     private final Set<String> selected = new LinkedHashSet<>();
     private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private boolean showMap;        // the person asked for the map while the vacuum is idle
     private int repeats = 1;        // cleaning times for the next run, 1 to 3
     private String vacuum = "";
     private String haUrl = "";
@@ -280,6 +281,9 @@ public final class DreamePlugin implements KioskPlugin {
                 case "start":
                     start(entity, map, prefix);
                     break;
+                case "map":
+                    toggleMap();
+                    break;
                 default:
                     break;
             }
@@ -293,6 +297,11 @@ public final class DreamePlugin implements KioskPlugin {
         Object value = arguments == null ? null : arguments.get("args");
         if (value instanceof List) for (Object part : (List<?>) value) out.add(String.valueOf(part));
         return out;
+    }
+
+    private synchronized void toggleMap() {
+        showMap = !showMap;
+        publish();
     }
 
     private synchronized void toggle(String token) {
@@ -417,6 +426,7 @@ public final class DreamePlugin implements KioskPlugin {
             Map<String, Object> data = new HashMap<>();
             data.put("sel", new ArrayList<Object>(selected));
             data.put("repeats", repeats);
+            data.put("showmap", showMap);
             if (mapData != null) data.put("map", mapData);
             else if (hint != null) data.put("hint", hint.length() > 160 ? hint.substring(0, 160) : hint);
             host.publishCardData("dreame", data);

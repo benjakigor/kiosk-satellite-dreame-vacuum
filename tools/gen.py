@@ -101,6 +101,7 @@ main = {
         "st": "=entity.state",
         "bat": "=round(entity.attributes.battery ?? 0)",
         "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
+        "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused' || data.dreame.showmap == true",
         "mp": "=entity.attributes.selected_map",
         "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
         "floors": "=attr(" + eid("select", "selected_map") + ", 'options') ?? []",
@@ -203,7 +204,12 @@ main = {
         ]},
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
-             "text": "Rooms · tap to select, long press to clean one room now"},
+             "text": "=showmap ? 'Tap rooms on the map to select' : 'Rooms · tap to select, long press to clean one room now'"},
+            {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
+             "tap": plugin_cmd("map"),
+             "child": {"type": "row", "gap": 6, "align": "center", "children": [
+                 {"type": "icon", "icon": "=data.dreame.showmap == true ? 'mdi:view-list' : 'mdi:map'", "size": 18},
+                 {"type": "text", "text": "=data.dreame.showmap == true ? 'Room list' : 'Map'", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -266,8 +272,21 @@ for _b in _primary["children"]:
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
     {"type": "row", "gap": 8, "children": [_primary, _btns[2], _btns[3]]},
 ] + _set}
-_split = {"type": "row", "gap": 12, "align": "start", "children": [_map, _right]}
-main["children"] = _ch[:2] + [_split] + _ch[8:]
+# the map is only on show while the vacuum works (or when asked for); otherwise the room list takes its place
+_map["visible"] = "=config.show_map != false && showmap"
+_map["child"] = {"type": "row", "justify": "center", "children": [_map["child"]]}
+_floors_list = {
+    "type": "repeat", "items": "=floors", "direction": "row", "gap": 8,
+    "visible": "=len(floors) > 1 && !showmap",
+    "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline"),
+}
+_rest = _ch[8:]
+for _c in _rest:
+    if _c.get("type") == "repeat" and _c.get("direction") == "wrap":
+        _c["visible"] = "=!showmap"
+_left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_map, _floors_list] + _rest}
+_split = {"type": "row", "gap": 12, "align": "start", "children": [_left, _right]}
+main["children"] = _ch[:2] + [_split]
 dump("assets/cards/vacuum.json", main)
 
 # ---------------------------------------------------------------- popup
@@ -338,7 +357,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.9.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -352,7 +371,7 @@ manifest = {
     "commands": [
         {"id": "toggle", "title": "Toggle room selection"}, {"id": "all", "title": "Select all rooms"},
         {"id": "clear", "title": "Clear room selection"}, {"id": "clean", "title": "Clean selected rooms"},
-        {"id": "start", "title": "Start cleaning"}, {"id": "repeats", "title": "Set cleaning times"}],
+        {"id": "start", "title": "Start cleaning"}, {"id": "map", "title": "Show or hide the map"}, {"id": "repeats", "title": "Set cleaning times"}],
     "dashboard": {"cards": [{
         "key": "vacuum", "name": "Dreame Vacuum",
         "description": "Status, controls, mode, suction, water, rooms per floor and settings.",
