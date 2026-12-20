@@ -176,7 +176,36 @@ public final class DreamePlugin implements KioskPlugin {
         double m = Math.max(x1 - x0, y1 - y0) * 0.06;
         x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m);
         x1 = Math.min(w, x1 + m); y1 = Math.min(h, y1 + m);
-        zones.put("bx", (int) x0); zones.put("by", (int) y0);
+        int bx = (int) x0, by = (int) y0;
+        zones.put("bx", bx); zones.put("by", by);
+        // the same rooms moved to the corner of that box, for a drawing that shows only the rooms
+        List<Object> shiftedRects = new ArrayList<>();
+        for (Object o : (List<?>) list) {
+            if (!(o instanceof Map)) continue;
+            Map<?, ?> r = (Map<?, ?>) o;
+            if (!(r.get("x") instanceof Number) || !(r.get("y") instanceof Number)) continue;
+            Map<String, Object> c = new HashMap<>();
+            for (Map.Entry<?, ?> e : r.entrySet()) c.put(String.valueOf(e.getKey()), e.getValue());
+            c.put("x", ((Number) r.get("x")).intValue() - bx);
+            c.put("y", ((Number) r.get("y")).intValue() - by);
+            shiftedRects.add(c);
+        }
+        zones.put("prects", shiftedRects);
+        Object centers = zones.get("centers");
+        if (centers instanceof List) {
+            List<Object> shiftedCenters = new ArrayList<>();
+            for (Object o : (List<?>) centers) {
+                if (!(o instanceof Map)) continue;
+                Map<?, ?> r = (Map<?, ?>) o;
+                if (!(r.get("cx") instanceof Number) || !(r.get("cy") instanceof Number)) continue;
+                Map<String, Object> c = new HashMap<>();
+                for (Map.Entry<?, ?> e : r.entrySet()) c.put(String.valueOf(e.getKey()), e.getValue());
+                c.put("cx", ((Number) r.get("cx")).intValue() - bx);
+                c.put("cy", ((Number) r.get("cy")).intValue() - by);
+                shiftedCenters.add(c);
+            }
+            zones.put("pcenters", shiftedCenters);
+        }
         zones.put("bw", (int) Math.ceil(x1 - x0)); zones.put("bh", (int) Math.ceil(y1 - y0));
     }
 

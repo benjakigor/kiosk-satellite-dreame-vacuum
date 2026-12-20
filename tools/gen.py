@@ -1,3 +1,4 @@
+import re
 import json, sys
 P = sys.argv[1]
 
@@ -336,19 +337,11 @@ _fill(_big)
 _big = json.loads(json.dumps(_big)
     .replace("config.debug == true || config.show_picture == false", "true")
     .replace("config.show_picture != false || data.dreame.map == null", "data.dreame.map == null"))
-# crop to the rooms: the drawing is moved by the box's corner and fitted to the box's size
-_M = "data.dreame.map"
-def _crop(n):
-    if isinstance(n, dict):
-        if n.get("type") == "vector":
-            n["view_box"] = f"=[{_M}.bw ?? {_M}.w ?? 100, {_M}.bh ?? {_M}.h ?? 100]"
-            n["width"] = f"=(config.map_height ?? 380) * 1.5 * ({_M}.bw ?? {_M}.w ?? 1) / ({_M}.bh ?? {_M}.h ?? 1)"
-            n["ops"] = [{"type": "group", "translate": [f"=-({_M}.bx ?? 0)", f"=-({_M}.by ?? 0)"], "ops": n["ops"]}]
-            return
-        for v in n.values(): _crop(v)
-    elif isinstance(n, list):
-        for v in n: _crop(v)
-_crop(_big)
+# crop to the rooms: the plugin publishes the rooms moved to the corner of their box (prects, pcenters, bw, bh)
+_bigtxt = json.dumps(_big).replace("data.dreame.map.rects", "data.dreame.map.prects").replace("data.dreame.map.centers", "data.dreame.map.pcenters")
+_bigtxt = re.sub(r"data\.dreame\.map\.w\b", "data.dreame.map.bw", _bigtxt)
+_bigtxt = re.sub(r"data\.dreame\.map\.h\b", "data.dreame.map.bh", _bigtxt)
+_big = json.loads(_bigtxt)
 popup = {
     "type": "column", "gap": 14,
     "let": dict(main["let"]),
@@ -389,7 +382,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.5", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.6", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
