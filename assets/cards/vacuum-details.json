@@ -40,7 +40,7 @@
             "width": "=(config.map_height ?? 380) * 1.5 * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
             "height": "=(config.map_height ?? 380) * 1.5",
             "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
-            "fit": "contain",
+            "fit": "fill",
             "visible": "=config.show_picture != false || data.dreame.map == null"
           },
           {
@@ -51,7 +51,7 @@
             },
             "width": "=(config.map_height ?? 380) * 1.5 * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
             "height": "=(config.map_height ?? 380) * 1.5",
-            "fit": "contain",
+            "fit": "fill",
             "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
             "view_box": "=[data.dreame.map.w ?? 100, data.dreame.map.h ?? 100]",
             "ops": [

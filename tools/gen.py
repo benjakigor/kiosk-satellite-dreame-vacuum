@@ -324,6 +324,14 @@ def switch_row(icon, label_expr, suffix):
 
 _big = json.loads(json.dumps(_popup_map).replace("(config.map_height ?? 380)", "(config.map_height ?? 380) * 1.5").replace('"=config.map_height ?? 380"', '"=(config.map_height ?? 380) * 1.5"'))
 _big["visible"] = "=config.show_map != false"
+def _fill(n):
+    if isinstance(n, dict):
+        if n.get("type") in ("image", "vector") and n.get("fit") == "contain":
+            n["fit"] = "fill"
+        for v in n.values(): _fill(v)
+    elif isinstance(n, list):
+        for v in n: _fill(v)
+_fill(_big)
 popup = {
     "type": "column", "gap": 14,
     "let": dict(main["let"]),
@@ -364,7 +372,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.3", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
