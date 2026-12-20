@@ -57,7 +57,6 @@
                 },
                 "fit": "contain",
                 "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
-                "view_box": "=[data.dreame.map.bw ?? 100, data.dreame.map.bh ?? 100]",
                 "ops": [
                   {
                     "type": "repeat",
@@ -66,29 +65,29 @@
                     "ops": [
                       {
                         "type": "rect",
-                        "x": "=z.x",
-                        "y": "=z.y",
-                        "w": "=z.w",
-                        "h": "=z.h",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "opacity": 0.55,
                         "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
                         "visible": "=true"
                       },
                       {
                         "type": "rect",
-                        "x": "=z.x",
-                        "y": "=z.y",
-                        "w": "=z.w",
-                        "h": "=z.h",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "fill": "=alpha(skin.primary, 0.42)",
                         "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
                       },
                       {
                         "type": "hit",
-                        "x": "=z.x",
-                        "y": "=z.y",
-                        "w": "=z.w",
-                        "h": "=z.h",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "tap": {
                           "action": "navigate",
                           "navigation_path": "='ks://plugin/dreame-vacuum/toggle/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + z.id"
@@ -112,37 +111,37 @@
                   },
                   {
                     "type": "rect",
-                    "x": 0,
-                    "y": 0,
-                    "w": "=data.dreame.map.bw",
-                    "h": 2,
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=(data.dreame.map.bw) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                     "fill": "red",
                     "visible": "=config.debug == true"
                   },
                   {
                     "type": "rect",
-                    "x": 0,
-                    "y": "=data.dreame.map.bh - 2",
-                    "w": "=data.dreame.map.bw",
-                    "h": 2,
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=(data.dreame.map.bh - 2) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=(data.dreame.map.bw) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                     "fill": "red",
                     "visible": "=config.debug == true"
                   },
                   {
                     "type": "rect",
-                    "x": 0,
-                    "y": 0,
-                    "w": 2,
-                    "h": "=data.dreame.map.bh",
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=(data.dreame.map.bh) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                     "fill": "red",
                     "visible": "=config.debug == true"
                   },
                   {
                     "type": "rect",
-                    "x": "=data.dreame.map.bw - 2",
-                    "y": 0,
-                    "w": 2,
-                    "h": "=data.dreame.map.bh",
+                    "x": "=(data.dreame.map.bw - 2) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=(data.dreame.map.bh) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                     "fill": "red",
                     "visible": "=config.debug == true"
                   },
@@ -153,10 +152,10 @@
                     "ops": [
                       {
                         "type": "text",
-                        "x": "=z.cx",
-                        "y": "=z.cy",
+                        "x": "=(z.cx) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.cy) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "text": "=config.debug == true ? z.id + ' ' + z.name : z.name",
-                        "size": "=data.dreame.map.fs * 1.4",
+                        "size": "=(data.dreame.map.fs * 1.4) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "align": "center",
                         "baseline": "middle",
                         "fill": "white",
@@ -164,9 +163,9 @@
                       },
                       {
                         "type": "icon",
-                        "cx": "=z.cx",
-                        "cy": "=z.cy",
-                        "size": "=data.dreame.map.fs * 1.8",
+                        "cx": "=(z.cx) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "cy": "=(z.cy) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "size": "=(data.dreame.map.fs * 1.8) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
                         "icon": "mdi:check-circle",
                         "fill": "skin.primary",
                         "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"

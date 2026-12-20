@@ -361,6 +361,28 @@ def _size(n):
     elif isinstance(n, list):
         for v in n: _size(v)
 _size(_big)
+# the drawing is scaled by the card's own arithmetic, not by view_box, so size = setting
+_K = "((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))"
+def _sc(v):
+    if isinstance(v, str) and v.startswith("="):
+        return "=(" + v[1:] + ") * " + _K
+    return "=" + str(v) + " * " + _K
+def _scale_ops(ops):
+    for op in ops:
+        if op.get("type") == "repeat":
+            _scale_ops(op["ops"]); continue
+        for k in ("x", "y", "w", "h", "cx", "cy", "size"):
+            if k in op: op[k] = _sc(op[k])
+def _scale(n):
+    if isinstance(n, dict):
+        if n.get("type") == "vector":
+            n.pop("view_box", None)
+            _scale_ops(n["ops"])
+            return
+        for v in n.values(): _scale(v)
+    elif isinstance(n, list):
+        for v in n: _scale(v)
+_scale(_big)
 _big["child"] = {"type": "row", "justify": "center", "children": [_big["child"]]}
 popup = {
     "type": "column", "gap": 14,
@@ -402,7 +424,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.13", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.14", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
