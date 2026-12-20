@@ -32,10 +32,26 @@ overrides it, for example with an address that reaches the picture faster. If th
 on the map and the room buttons keep working.
 Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the smaller one on top.
 
-## Install
+## Installation
 
-1. In Kiosk Satellite open Plugin Manager > Add plugin and enter this repository's URL (or use Install from ZIP with the file from a release).
-2. Enable the plugin, then add the card: Add card > Dreame Vacuum.
+### Community Plugins (Recommended)
+
+Dreame Vacuum Card is listed in [Community Plugins](https://kiosksatellite.com/plugins/). Use the button below to open it in your Kiosk Satellite and install it.
+
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=benjakigor/kiosk-satellite-dreame-vacuum)
+
+Or search for `Dreame Vacuum Card` in **Settings > Plugin Manager > Browse plugins** in Kiosk Satellite.
+
+### Manual
+
+1. Open **Settings > Plugin Manager** in Kiosk Satellite and turn on **Enable Plugins**.
+2. Choose **Add plugin**, paste `https://github.com/benjakigor/kiosk-satellite-dreame-vacuum` and choose **Preview**.
+3. Review the plugin and choose **Trust and install**.
+4. Add the card: **Add card > Dreame Vacuum**.
+
+Requires the [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration (HACS) and Kiosk Satellite 2026.12.18 or later.
+
+_This is an unofficial plugin. It is not affiliated with Dreame or Tasshack._
 
 ## Security
 
