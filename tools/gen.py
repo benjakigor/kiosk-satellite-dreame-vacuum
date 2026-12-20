@@ -332,6 +332,10 @@ def _fill(n):
     elif isinstance(n, list):
         for v in n: _fill(v)
 _fill(_big)
+# in the popup the rooms are drawn by the plugin alone (no camera picture), so what you see is what you touch
+_big = json.loads(json.dumps(_big)
+    .replace("config.debug == true || config.show_picture == false", "true")
+    .replace("config.show_picture != false || data.dreame.map == null", "data.dreame.map == null"))
 popup = {
     "type": "column", "gap": 14,
     "let": dict(main["let"]),
@@ -372,7 +376,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.3", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.4", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
