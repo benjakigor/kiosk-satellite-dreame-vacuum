@@ -155,7 +155,7 @@ main = {
                          {"type": "rect", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
                           "fill": "=alpha(skin.primary, 0.42)", "visible": "=" + ON_MAP},
                          {"type": "hit", "x": "=z.x", "y": "=z.y", "w": "=z.w", "h": "=z.h",
-                          "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map},
+                          "tap": plugin_cmd("toggle", " + '/' + z.id"), "hold": room_hold_map, "visible": "=!showmap"},
                      ]},
                      {"type": "rect", "x": 0, "y": 0, "w": "=data.dreame.map.w", "h": 2, "fill": "red", "visible": "=config.debug == true"},
                      {"type": "rect", "x": 0, "y": "=data.dreame.map.h - 2", "w": "=data.dreame.map.w", "h": 2, "fill": "red", "visible": "=config.debug == true"},
@@ -173,9 +173,9 @@ main = {
                  "padding": [4, 8], "radius": 8, "fill": "=alpha(skin.card, 0.75)",
                  "child": {"type": "text", "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint", "size": "=size.state", "color": "skin.muted", "max_lines": 6}},
                 {"type": "repeat", "items": "=floors", "direction": "row", "gap": 6, "position": {"left": 8, "top": 8},
-                 "visible": "=len(floors) > 1",
+                 "visible": "=len(floors) > 1 && !showmap",
                  "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline")},
-                {"type": "box", "position": {"right": 8, "top": 8}, "padding": 8, "radius": 20,
+                {"type": "box", "position": {"right": 8, "top": 8}, "padding": 8, "radius": 20, "visible": "=!showmap",
                  "fill": "=alpha(skin.card, 0.75)",
                  "tap": {"action": "perform-action", "perform_action": "select.select_option",
                          "target": {"entity_id": "=" + eid("select", "map_rotation")},
@@ -211,7 +211,7 @@ main = {
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
                  {"type": "icon", "icon": "mdi:map", "size": 18},
                  {"type": "text", "text": "Big map", "size": "=size.state"}]}},
-            {"type": "box", "visible": "=selon && nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
+            {"type": "box", "visible": "=selon && nsel > 0 && !showmap", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
                  {"type": "icon", "icon": "mdi:close-circle-outline", "size": 18},
@@ -272,8 +272,18 @@ _primary = {"type": "stack", "flex": 2, "height": 76, "children": [
 ]}
 for _b in _primary["children"]:
     _b.pop("flex")
+# while it works only Pause/Resume and Dock (Stop while cleaning) react; everything else is hidden
+_dock = {"type": "stack", "flex": 1, "height": 76, "children": [
+    {**btn("mdi:stop", "Stop", vac("vacuum.stop")), "position": _pos, "visible": "=st == 'cleaning'"},
+    {**_btns[2], "position": _pos, "visible": "=st != 'cleaning'"},
+]}
+for _b in _dock["children"]:
+    _b.pop("flex")
+_btns[3]["visible"] = "=!showmap"
+for _g in _set:
+    _g["visible"] = "=!showmap"
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
-    {"type": "row", "gap": 8, "children": [_primary, _btns[2], _btns[3]]},
+    {"type": "row", "gap": 8, "children": [_primary, _dock, _btns[3]]},
 ] + _set}
 # the map is only on show while the vacuum works (or when asked for); otherwise the room list takes its place
 _map["visible"] = "=config.show_map != false && showmap"
@@ -424,7 +434,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.14", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.15", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",

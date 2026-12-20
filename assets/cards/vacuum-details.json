@@ -105,7 +105,8 @@
                           "confirmation": {
                             "text": "='Clean ' + z.name + ' now?'"
                           }
-                        }
+                        },
+                        "visible": "=!showmap"
                       }
                     ]
                   },
@@ -205,7 +206,7 @@
                   "left": 8,
                   "top": 8
                 },
-                "visible": "=len(floors) > 1",
+                "visible": "=len(floors) > 1 && !showmap",
                 "template": {
                   "type": "box",
                   "padding": [
@@ -254,6 +255,7 @@
                 },
                 "padding": 8,
                 "radius": 20,
+                "visible": "=!showmap",
                 "fill": "=alpha(skin.card, 0.75)",
                 "tap": {
                   "action": "perform-action",

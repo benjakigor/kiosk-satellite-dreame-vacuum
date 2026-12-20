@@ -203,7 +203,8 @@
                                   "confirmation": {
                                     "text": "='Clean ' + z.name + ' now?'"
                                   }
-                                }
+                                },
+                                "visible": "=!showmap"
                               }
                             ]
                           },
@@ -303,7 +304,7 @@
                           "left": 8,
                           "top": 8
                         },
-                        "visible": "=len(floors) > 1",
+                        "visible": "=len(floors) > 1 && !showmap",
                         "template": {
                           "type": "box",
                           "padding": [
@@ -352,6 +353,7 @@
                         },
                         "padding": 8,
                         "radius": 20,
+                        "visible": "=!showmap",
                         "fill": "=alpha(skin.card, 0.75)",
                         "tap": {
                           "action": "perform-action",
@@ -467,7 +469,7 @@
                 },
                 {
                   "type": "box",
-                  "visible": "=selon && nsel > 0",
+                  "visible": "=selon && nsel > 0 && !showmap",
                   "padding": [
                     6,
                     12
@@ -702,41 +704,97 @@
                   ]
                 },
                 {
-                  "type": "box",
+                  "type": "stack",
                   "flex": 1,
-                  "padding": [
-                    10,
-                    6
-                  ],
-                  "radius": 14,
-                  "fill": "=st == 'returning' ? alpha(skin.primary, 0.28) : skin.box",
-                  "animate": 200,
-                  "tap": {
-                    "action": "perform-action",
-                    "perform_action": "vacuum.return_to_base",
-                    "target": {
-                      "entity_id": "=entity.id"
-                    }
-                  },
-                  "child": {
-                    "type": "column",
-                    "gap": 4,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:home-import-outline",
-                        "size": 26,
-                        "color": "=st == 'returning' ? skin.primary : skin.text"
+                  "height": 76,
+                  "children": [
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.stop",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
                       },
-                      {
-                        "type": "text",
-                        "text": "Dock",
-                        "size": "=size.state",
-                        "align": "center"
-                      }
-                    ]
-                  }
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:stop",
+                            "size": 26,
+                            "color": "skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Stop",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st == 'cleaning'"
+                    },
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "=st == 'returning' ? alpha(skin.primary, 0.28) : skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.return_to_base",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
+                      },
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:home-import-outline",
+                            "size": 26,
+                            "color": "=st == 'returning' ? skin.primary : skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Dock",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "visible": "=st != 'cleaning'"
+                    }
+                  ]
                 },
                 {
                   "type": "box",
@@ -773,7 +831,8 @@
                         "align": "center"
                       }
                     ]
-                  }
+                  },
+                  "visible": "=!showmap"
                 }
               ]
             },
@@ -833,7 +892,8 @@
                     }
                   }
                 }
-              ]
+              ],
+              "visible": "=!showmap"
             },
             {
               "type": "column",
@@ -885,7 +945,8 @@
                     }
                   }
                 }
-              ]
+              ],
+              "visible": "=!showmap"
             },
             {
               "type": "column",
@@ -938,7 +999,7 @@
                   }
                 }
               ],
-              "visible": "=mode != 'sweeping'"
+              "visible": "=!showmap"
             },
             {
               "type": "column",
@@ -984,7 +1045,8 @@
                     }
                   }
                 }
-              ]
+              ],
+              "visible": "=!showmap"
             }
           ]
         }
