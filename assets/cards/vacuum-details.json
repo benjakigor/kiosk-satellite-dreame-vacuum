@@ -33,7 +33,7 @@
         "children": [
           {
             "type": "stack",
-            "height": "=(config.popup_map ?? 500)",
+            "height": "=(config.popup_map ?? 400)",
             "children": [
               {
                 "type": "image",
@@ -274,7 +274,7 @@
                 }
               }
             ],
-            "width": "=(config.popup_map ?? 500) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
+            "width": "=(config.popup_map ?? 400) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
           }
         ]
       }
