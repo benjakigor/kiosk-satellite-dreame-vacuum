@@ -39,23 +39,23 @@
                 "type": "image",
                 "position": {
                   "left": 0,
-                  "top": 0
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
                 },
-                "width": "=(config.popup_map ?? 560) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)",
-                "height": "=(config.popup_map ?? 560)",
                 "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
-                "fit": "fill",
+                "fit": "contain",
                 "visible": "=data.dreame.map == null"
               },
               {
                 "type": "vector",
                 "position": {
                   "left": 0,
-                  "top": 0
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
                 },
-                "width": "=(config.popup_map ?? 560) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)",
-                "height": "=config.popup_map ?? 560",
-                "fit": "fill",
+                "fit": "contain",
                 "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
                 "view_box": "=[data.dreame.map.bw ?? 100, data.dreame.map.bh ?? 100]",
                 "ops": [
@@ -273,7 +273,8 @@
                   "color": "skin.text"
                 }
               }
-            ]
+            ],
+            "width": "=(config.popup_map ?? 560) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
           }
         ]
       }
