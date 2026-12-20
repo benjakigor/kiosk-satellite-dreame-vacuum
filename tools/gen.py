@@ -101,7 +101,7 @@ main = {
         "st": "=entity.state",
         "bat": "=round(entity.attributes.battery ?? 0)",
         "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
-        "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused' || data.dreame.showmap == true",
+        "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
         "mp": "=entity.attributes.selected_map",
         "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
         "floors": "=attr(" + eid("select", "selected_map") + ", 'options') ?? []",
@@ -204,12 +204,12 @@ main = {
         ]},
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
-             "text": "=showmap ? 'Tap rooms on the map to select' : 'Rooms · tap to select, long press to clean one room now'"},
+             "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"},
             {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": plugin_cmd("map"),
+             "tap": {"action": "popup"},
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
-                 {"type": "icon", "icon": "=data.dreame.showmap == true ? 'mdi:view-list' : 'mdi:map'", "size": 18},
-                 {"type": "text", "text": "=data.dreame.showmap == true ? 'Room list' : 'Map'", "size": "=size.state"}]}},
+                 {"type": "icon", "icon": "mdi:map", "size": 18},
+                 {"type": "text", "text": "Big map", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -253,6 +253,8 @@ main["children"][rooms_idx]["template"] = room_box()
 
 # layout: map on the left, controls and cleaning settings on the right
 _ch = main["children"]
+import copy
+_popup_map = copy.deepcopy(_ch[2])
 _map, _ctl = _ch[2], _ch[3]
 _set = _ch[4:8]
 _btns = _ctl["children"]
@@ -320,9 +322,27 @@ def switch_row(icon, label_expr, suffix):
         ],
     }
 
+_big = json.loads(json.dumps(_popup_map).replace("(config.map_height ?? 380)", "(config.map_height ?? 380) * 1.5").replace('"=config.map_height ?? 380"', '"=(config.map_height ?? 380) * 1.5"'))
+_big["visible"] = "=config.show_map != false"
 popup = {
     "type": "column", "gap": 14,
+    "let": dict(main["let"]),
     "children": [
+        {"type": "text", "text": "Map · tap rooms to select", "weight": "semibold"},
+        _big,
+        {"type": "row", "gap": 8, "align": "center", "children": [
+            {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1,
+             "text": "=nsel > 0 ? nsel + ' room(s) selected' : 'Nothing selected: Start cleans all rooms'"},
+            {"type": "box", "visible": "=nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
+             "tap": plugin_cmd("clear"),
+             "child": {"type": "row", "gap": 6, "align": "center", "children": [
+                 {"type": "icon", "icon": "mdi:close-circle-outline", "size": 18},
+                 {"type": "text", "text": "Clear", "size": "=size.state"}]}},
+        ]},
+        {"type": "row", "gap": 8, "children": [
+            btn("mdi:play", "=nsel > 0 ? 'Start ' + nsel + ' selected' : 'Start all rooms'", plugin_cmd("start"), "st != 'cleaning' && st != 'paused'"),
+        ]},
+        {"type": "text", "text": "Details", "weight": "semibold"},
         {"type": "text", "text": "Consumables · long press to reset", "weight": "semibold"},
         consumable("mdi:brush", "Main brush", "main_brush", "reset_main_brush"),
         consumable("mdi:broom", "Side brush", "side_brush", "reset_side_brush"),
@@ -357,7 +377,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.0", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",

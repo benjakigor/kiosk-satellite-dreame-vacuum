@@ -11,7 +11,7 @@
     "st": "=entity.state",
     "bat": "=round(entity.attributes.battery ?? 0)",
     "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
-    "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused' || data.dreame.showmap == true",
+    "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
     "mp": "=entity.attributes.selected_map",
     "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
     "floors": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_selected_map', 'options') ?? []",
@@ -433,7 +433,7 @@
                   "size": "=size.state",
                   "flex": 1,
                   "align": "center",
-                  "text": "=showmap ? 'Tap rooms on the map to select' : 'Rooms · tap to select, long press to clean one room now'"
+                  "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"
                 },
                 {
                   "type": "box",
@@ -445,8 +445,7 @@
                   "radius": 12,
                   "fill": "skin.box",
                   "tap": {
-                    "action": "navigate",
-                    "navigation_path": "='ks://plugin/dreame-vacuum/map/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map)"
+                    "action": "popup"
                   },
                   "child": {
                     "type": "row",
@@ -455,12 +454,12 @@
                     "children": [
                       {
                         "type": "icon",
-                        "icon": "=data.dreame.showmap == true ? 'mdi:view-list' : 'mdi:map'",
+                        "icon": "mdi:map",
                         "size": 18
                       },
                       {
                         "type": "text",
-                        "text": "=data.dreame.showmap == true ? 'Room list' : 'Map'",
+                        "text": "Big map",
                         "size": "=size.state"
                       }
                     ]
