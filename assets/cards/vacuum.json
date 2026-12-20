@@ -797,256 +797,367 @@
                   ]
                 },
                 {
-                  "type": "box",
-                  "flex": 1,
-                  "padding": [
-                    10,
-                    6
-                  ],
-                  "radius": 14,
-                  "fill": "skin.box",
-                  "animate": 200,
-                  "tap": {
-                    "action": "perform-action",
-                    "perform_action": "vacuum.locate",
-                    "target": {
-                      "entity_id": "=entity.id"
-                    }
-                  },
-                  "child": {
-                    "type": "column",
-                    "gap": 4,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:map-marker-radius",
-                        "size": 26,
-                        "color": "skin.text"
+                  "type": "stack",
+                  "children": [
+                    {
+                      "type": "box",
+                      "padding": [
+                        10,
+                        6
+                      ],
+                      "radius": 14,
+                      "fill": "skin.box",
+                      "animate": 200,
+                      "tap": {
+                        "action": "perform-action",
+                        "perform_action": "vacuum.locate",
+                        "target": {
+                          "entity_id": "=entity.id"
+                        }
                       },
-                      {
-                        "type": "text",
-                        "text": "Locate",
-                        "size": "=size.state",
-                        "align": "center"
+                      "child": {
+                        "type": "column",
+                        "gap": 4,
+                        "align": "center",
+                        "children": [
+                          {
+                            "type": "icon",
+                            "icon": "mdi:map-marker-radius",
+                            "size": 26,
+                            "color": "skin.text"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Locate",
+                            "size": "=size.state",
+                            "align": "center"
+                          }
+                        ]
                       }
-                    ]
-                  },
-                  "visible": "=!showmap"
+                    },
+                    {
+                      "type": "box",
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
+                      },
+                      "radius": 14,
+                      "fill": "=alpha(skin.card, 0.6)",
+                      "tap": {
+                        "action": "none"
+                      },
+                      "hold": {
+                        "action": "none"
+                      },
+                      "visible": "=showmap"
+                    }
+                  ],
+                  "flex": 1
                 }
               ]
             },
             {
-              "type": "column",
-              "gap": 6,
-              "align": "start",
+              "type": "stack",
               "children": [
                 {
-                  "type": "text",
-                  "text": "Cleaning mode",
-                  "color": "skin.muted",
-                  "size": "=size.state"
-                },
-                {
-                  "type": "repeat",
-                  "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode', 'options') ?? []",
-                  "direction": "wrap",
-                  "gap": 8,
-                  "template": {
-                    "type": "box",
-                    "padding": [
-                      9,
-                      14
-                    ],
-                    "radius": 14,
-                    "animate": 200,
-                    "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? alpha(skin.primary, 0.28) : skin.box",
-                    "tap": {
-                      "action": "perform-action",
-                      "perform_action": "select.select_option",
-                      "target": {
-                        "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode'"
-                      },
-                      "data": {
-                        "option": "=item"
-                      }
+                  "type": "column",
+                  "gap": 6,
+                  "align": "start",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Cleaning mode",
+                      "color": "skin.muted",
+                      "size": "=size.state"
                     },
-                    "child": {
-                      "type": "row",
+                    {
+                      "type": "repeat",
+                      "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode', 'options') ?? []",
+                      "direction": "wrap",
                       "gap": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "icon": "=item == 'sweeping' ? 'mdi:broom' : (item == 'mopping' ? 'mdi:water' : 'mdi:robot-vacuum')",
-                          "size": 20,
-                          "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? skin.primary : skin.text"
+                      "template": {
+                        "type": "box",
+                        "padding": [
+                          9,
+                          14
+                        ],
+                        "radius": 14,
+                        "animate": 200,
+                        "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? alpha(skin.primary, 0.28) : skin.box",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "select.select_option",
+                          "target": {
+                            "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode'"
+                          },
+                          "data": {
+                            "option": "=item"
+                          }
                         },
-                        {
-                          "type": "text",
-                          "text": "=item == 'sweeping' ? 'Sweep' : (item == 'mopping' ? 'Mop' : (item == 'sweeping_and_mopping' ? 'Sweep & Mop' : upper(slice(item, 0, 1)) + slice(item, 1)))",
-                          "size": "=size.state",
-                          "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? skin.primary : skin.text"
+                        "child": {
+                          "type": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "icon": "=item == 'sweeping' ? 'mdi:broom' : (item == 'mopping' ? 'mdi:water' : 'mdi:robot-vacuum')",
+                              "size": 20,
+                              "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? skin.primary : skin.text"
+                            },
+                            {
+                              "type": "text",
+                              "text": "=item == 'sweeping' ? 'Sweep' : (item == 'mopping' ? 'Mop' : (item == 'sweeping_and_mopping' ? 'Sweep & Mop' : upper(slice(item, 0, 1)) + slice(item, 1)))",
+                              "size": "=size.state",
+                              "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode') ? skin.primary : skin.text"
+                            }
+                          ]
                         }
-                      ]
-                    }
-                  }
-                }
-              ],
-              "visible": "=!showmap"
-            },
-            {
-              "type": "column",
-              "gap": 6,
-              "align": "start",
-              "children": [
-                {
-                  "type": "text",
-                  "text": "Suction power",
-                  "color": "skin.muted",
-                  "size": "=size.state"
-                },
-                {
-                  "type": "repeat",
-                  "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level', 'options') ?? []",
-                  "direction": "wrap",
-                  "gap": 8,
-                  "template": {
-                    "type": "box",
-                    "padding": [
-                      9,
-                      14
-                    ],
-                    "radius": 14,
-                    "animate": 200,
-                    "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level') ? alpha(skin.primary, 0.28) : skin.box",
-                    "tap": {
-                      "action": "perform-action",
-                      "perform_action": "select.select_option",
-                      "target": {
-                        "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_suction_level'"
-                      },
-                      "data": {
-                        "option": "=item"
                       }
-                    },
-                    "child": {
-                      "type": "row",
-                      "gap": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "text": "=upper(slice(item, 0, 1)) + slice(item, 1)",
-                          "size": "=size.state",
-                          "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level') ? skin.primary : skin.text"
-                        }
-                      ]
                     }
-                  }
-                }
-              ],
-              "visible": "=!showmap"
-            },
-            {
-              "type": "column",
-              "gap": 6,
-              "align": "start",
-              "children": [
-                {
-                  "type": "text",
-                  "text": "Water volume",
-                  "color": "skin.muted",
-                  "size": "=size.state"
+                  ]
                 },
                 {
-                  "type": "repeat",
-                  "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume', 'options') ?? []",
-                  "direction": "wrap",
-                  "gap": 8,
-                  "template": {
-                    "type": "box",
-                    "padding": [
-                      9,
-                      14
-                    ],
-                    "radius": 14,
-                    "animate": 200,
-                    "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume') ? alpha(skin.primary, 0.28) : skin.box",
-                    "tap": {
-                      "action": "perform-action",
-                      "perform_action": "select.select_option",
-                      "target": {
-                        "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_water_volume'"
-                      },
-                      "data": {
-                        "option": "=item"
+                  "type": "box",
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  },
+                  "radius": 14,
+                  "fill": "=alpha(skin.card, 0.6)",
+                  "tap": {
+                    "action": "none"
+                  },
+                  "hold": {
+                    "action": "none"
+                  },
+                  "visible": "=showmap"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "children": [
+                {
+                  "type": "column",
+                  "gap": 6,
+                  "align": "start",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Suction power",
+                      "color": "skin.muted",
+                      "size": "=size.state"
+                    },
+                    {
+                      "type": "repeat",
+                      "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level', 'options') ?? []",
+                      "direction": "wrap",
+                      "gap": 8,
+                      "template": {
+                        "type": "box",
+                        "padding": [
+                          9,
+                          14
+                        ],
+                        "radius": 14,
+                        "animate": 200,
+                        "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level') ? alpha(skin.primary, 0.28) : skin.box",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "select.select_option",
+                          "target": {
+                            "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_suction_level'"
+                          },
+                          "data": {
+                            "option": "=item"
+                          }
+                        },
+                        "child": {
+                          "type": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "text": "=upper(slice(item, 0, 1)) + slice(item, 1)",
+                              "size": "=size.state",
+                              "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_suction_level') ? skin.primary : skin.text"
+                            }
+                          ]
+                        }
                       }
-                    },
-                    "child": {
-                      "type": "row",
-                      "gap": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "text": "=upper(slice(item, 0, 1)) + slice(item, 1)",
-                          "size": "=size.state",
-                          "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume') ? skin.primary : skin.text"
-                        }
-                      ]
                     }
-                  }
-                }
-              ],
-              "visible": "=!showmap"
-            },
-            {
-              "type": "column",
-              "gap": 6,
-              "align": "start",
-              "children": [
-                {
-                  "type": "text",
-                  "text": "Cleaning times",
-                  "color": "skin.muted",
-                  "size": "=size.state"
+                  ]
                 },
                 {
-                  "type": "repeat",
-                  "items": "=[1, 2, 3]",
-                  "direction": "wrap",
-                  "gap": 8,
-                  "template": {
-                    "type": "box",
-                    "padding": [
-                      9,
-                      14
-                    ],
-                    "radius": 14,
-                    "animate": 200,
-                    "fill": "=item == (data.dreame.repeats ?? 1) ? alpha(skin.primary, 0.28) : skin.box",
-                    "tap": {
-                      "action": "navigate",
-                      "navigation_path": "='ks://plugin/dreame-vacuum/repeats/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + item"
-                    },
-                    "child": {
-                      "type": "row",
-                      "gap": 8,
-                      "align": "center",
-                      "children": [
-                        {
-                          "type": "text",
-                          "text": "='×' + item",
-                          "size": "=size.state",
-                          "color": "=item == (data.dreame.repeats ?? 1) ? skin.primary : skin.text"
-                        }
-                      ]
-                    }
-                  }
+                  "type": "box",
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  },
+                  "radius": 14,
+                  "fill": "=alpha(skin.card, 0.6)",
+                  "tap": {
+                    "action": "none"
+                  },
+                  "hold": {
+                    "action": "none"
+                  },
+                  "visible": "=showmap"
                 }
-              ],
-              "visible": "=!showmap"
+              ]
+            },
+            {
+              "type": "stack",
+              "children": [
+                {
+                  "type": "column",
+                  "gap": 6,
+                  "align": "start",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Water volume",
+                      "color": "skin.muted",
+                      "size": "=size.state"
+                    },
+                    {
+                      "type": "repeat",
+                      "items": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume', 'options') ?? []",
+                      "direction": "wrap",
+                      "gap": 8,
+                      "template": {
+                        "type": "box",
+                        "padding": [
+                          9,
+                          14
+                        ],
+                        "radius": 14,
+                        "animate": 200,
+                        "fill": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume') ? alpha(skin.primary, 0.28) : skin.box",
+                        "tap": {
+                          "action": "perform-action",
+                          "perform_action": "select.select_option",
+                          "target": {
+                            "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_water_volume'"
+                          },
+                          "data": {
+                            "option": "=item"
+                          }
+                        },
+                        "child": {
+                          "type": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "text": "=upper(slice(item, 0, 1)) + slice(item, 1)",
+                              "size": "=size.state",
+                              "color": "=item == state('select.' + (config.prefix ?? 'l10s_pro') + '_water_volume') ? skin.primary : skin.text"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "visible": "=mode != 'sweeping'"
+                },
+                {
+                  "type": "box",
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  },
+                  "radius": 14,
+                  "fill": "=alpha(skin.card, 0.6)",
+                  "tap": {
+                    "action": "none"
+                  },
+                  "hold": {
+                    "action": "none"
+                  },
+                  "visible": "=showmap"
+                }
+              ]
+            },
+            {
+              "type": "stack",
+              "children": [
+                {
+                  "type": "column",
+                  "gap": 6,
+                  "align": "start",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Cleaning times",
+                      "color": "skin.muted",
+                      "size": "=size.state"
+                    },
+                    {
+                      "type": "repeat",
+                      "items": "=[1, 2, 3]",
+                      "direction": "wrap",
+                      "gap": 8,
+                      "template": {
+                        "type": "box",
+                        "padding": [
+                          9,
+                          14
+                        ],
+                        "radius": 14,
+                        "animate": 200,
+                        "fill": "=item == (data.dreame.repeats ?? 1) ? alpha(skin.primary, 0.28) : skin.box",
+                        "tap": {
+                          "action": "navigate",
+                          "navigation_path": "='ks://plugin/dreame-vacuum/repeats/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + item"
+                        },
+                        "child": {
+                          "type": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "text": "='×' + item",
+                              "size": "=size.state",
+                              "color": "=item == (data.dreame.repeats ?? 1) ? skin.primary : skin.text"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "box",
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  },
+                  "radius": 14,
+                  "fill": "=alpha(skin.card, 0.6)",
+                  "tap": {
+                    "action": "none"
+                  },
+                  "hold": {
+                    "action": "none"
+                  },
+                  "visible": "=showmap"
+                }
+              ]
             }
           ]
         }

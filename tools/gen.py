@@ -279,11 +279,17 @@ _dock = {"type": "stack", "flex": 1, "height": 76, "children": [
 ]}
 for _b in _dock["children"]:
     _b.pop("flex")
-_btns[3]["visible"] = "=!showmap"
-for _g in _set:
-    _g["visible"] = "=!showmap"
+def _greyed(block, flex=None):
+    veil = {"type": "box", "position": _pos, "radius": 14, "fill": "=alpha(skin.card, 0.6)",
+            "tap": {"action": "none"}, "hold": {"action": "none"}, "visible": "=showmap"}
+    out = {"type": "stack", "children": [block, veil]}
+    if flex: out["flex"] = flex
+    return out
+_locate = _btns[3]; _locate.pop("flex")
+_locate = _greyed(_locate, 1)
+_set = [_greyed(_g) for _g in _set]
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
-    {"type": "row", "gap": 8, "children": [_primary, _dock, _btns[3]]},
+    {"type": "row", "gap": 8, "children": [_primary, _dock, _locate]},
 ] + _set}
 # the map is only on show while the vacuum works (or when asked for); otherwise the room list takes its place
 _map["visible"] = "=config.show_map != false && showmap"
@@ -434,7 +440,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.15", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.16", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -463,10 +469,10 @@ manifest = {
              "placeholder": "Object id of the vacuum, e.g. l10s_pro"},
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
-            {"key": "popup_map", "type": "number", "name": "Big map height", "min": 200, "max": 900, "step": 20, "default": 400},
+            {"key": "popup_map", "type": "number", "name": "Big map height (popup)", "min": 200, "max": 900, "step": 20, "default": 400},
             {"key": "show_picture", "type": "switch", "name": "Show camera picture", "default": True},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
-            {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 400},
+            {"key": "map_height", "type": "number", "name": "Map height (set while cleaning)", "min": 120, "max": 900, "step": 20, "default": 400},
         ],
     }]},
 }
