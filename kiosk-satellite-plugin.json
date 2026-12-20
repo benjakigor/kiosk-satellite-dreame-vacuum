@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "dreame-vacuum",
   "name": "Dreame Vacuum Card",
-  "version": "0.10.9",
+  "version": "0.10.10",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.18",
   "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
@@ -116,6 +116,15 @@
             "type": "switch",
             "name": "Select rooms on the map",
             "default": true
+          },
+          {
+            "key": "popup_map",
+            "type": "number",
+            "name": "Big map height",
+            "min": 200,
+            "max": 900,
+            "step": 20,
+            "default": 560
           },
           {
             "key": "show_picture",
