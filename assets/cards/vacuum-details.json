@@ -29,7 +29,7 @@
       "visible": "=config.show_map != false",
       "child": {
         "type": "stack",
-        "height": "=(config.map_height ?? 380) * 1.5",
+        "height": "=(config.map_height ?? 380) * 1.1",
         "children": [
           {
             "type": "image",
@@ -37,8 +37,8 @@
               "left": 0,
               "top": 0
             },
-            "width": "=(config.map_height ?? 380) * 1.5 * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)",
-            "height": "=(config.map_height ?? 380) * 1.5",
+            "width": "=(config.map_height ?? 380) * 1.1 * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)",
+            "height": "=(config.map_height ?? 380) * 1.1",
             "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
             "fit": "fill",
             "visible": "=data.dreame.map == null"
