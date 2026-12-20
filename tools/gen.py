@@ -330,19 +330,6 @@ popup = {
     "children": [
         {"type": "text", "text": "Map · tap rooms to select", "weight": "semibold"},
         _big,
-        {"type": "row", "gap": 8, "align": "center", "children": [
-            {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1,
-             "text": "=nsel > 0 ? nsel + ' room(s) selected' : 'Nothing selected: Start cleans all rooms'"},
-            {"type": "box", "visible": "=nsel > 0", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": plugin_cmd("clear"),
-             "child": {"type": "row", "gap": 6, "align": "center", "children": [
-                 {"type": "icon", "icon": "mdi:close-circle-outline", "size": 18},
-                 {"type": "text", "text": "Clear", "size": "=size.state"}]}},
-        ]},
-        {"type": "row", "gap": 8, "children": [
-            btn("mdi:play", "=nsel > 0 ? 'Start ' + nsel + ' selected' : 'Start all rooms'", plugin_cmd("start"), "st != 'cleaning' && st != 'paused'"),
-        ]},
-        {"type": "text", "text": "Details", "weight": "semibold"},
         {"type": "text", "text": "Consumables · long press to reset", "weight": "semibold"},
         consumable("mdi:brush", "Main brush", "main_brush", "reset_main_brush"),
         consumable("mdi:broom", "Side brush", "side_brush", "reset_side_brush"),
@@ -377,7 +364,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.1", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.2", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
