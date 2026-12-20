@@ -343,7 +343,7 @@ _bigtxt = re.sub(r"data\.dreame\.map\.w\b", "data.dreame.map.bw", _bigtxt)
 _bigtxt = re.sub(r"data\.dreame\.map\.h\b", "data.dreame.map.bh", _bigtxt)
 _big = json.loads(_bigtxt)
 # the popup drawing gets its own size (setting popup_map, default 560) and sits in the middle
-_ptxt = json.dumps(_big).replace("(config.map_height ?? 380) * 1.1", "(config.popup_map ?? 560)")
+_ptxt = json.dumps(_big).replace("(config.map_height ?? 380) * 1.1", "(config.popup_map ?? 500)")
 _big = json.loads(_ptxt)
 def _size(n):
     if isinstance(n, dict):
@@ -356,7 +356,7 @@ def _size(n):
             n.pop("width", None); n.pop("height", None)
             n["fit"] = "contain"
         if n.get("type") == "stack" and n.get("height"):
-            n["width"] = "=(config.popup_map ?? 560) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
+            n["width"] = "=(config.popup_map ?? 500) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
         for v in n.values(): _size(v)
     elif isinstance(n, list):
         for v in n: _size(v)
@@ -402,7 +402,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.11", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.10.12", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
@@ -431,7 +431,7 @@ manifest = {
              "placeholder": "Object id of the vacuum, e.g. l10s_pro"},
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
-            {"key": "popup_map", "type": "number", "name": "Big map height", "min": 200, "max": 900, "step": 20, "default": 560},
+            {"key": "popup_map", "type": "number", "name": "Big map height", "min": 200, "max": 900, "step": 20, "default": 500},
             {"key": "show_picture", "type": "switch", "name": "Show camera picture", "default": True},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
             {"key": "map_height", "type": "number", "name": "Map height", "min": 120, "max": 900, "step": 20, "default": 400},
