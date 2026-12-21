@@ -107,6 +107,24 @@ public final class DreamePlugin implements KioskPlugin {
 
     /** Reads the map picture's size once per map, then publishes where the rooms are on it. */
     private void measure(Map<?, ?> attrs, String sig) {
+        try {
+            measureMap(attrs, sig);
+        } catch (Throwable error) {     // runs on our own thread: nothing may escape, an Error would take the app down
+            try {
+                synchronized (this) {
+                    if (!sig.equals(signature)) return;
+                    mapData = null;
+                    hint = "could not measure the map: " + error;
+                    host.status("Map not touchable: " + hint, true);
+                    publish();
+                }
+            } catch (Throwable ignored) {
+                // nothing more can be done
+            }
+        }
+    }
+
+    private void measureMap(Map<?, ?> attrs, String sig) {
         byte[] image = null;
         String problem = null;
         try {
@@ -135,8 +153,17 @@ public final class DreamePlugin implements KioskPlugin {
             if (boxes == null) {
                 problem = "the map camera has no room places";
             } else {
-                int[] pixels = size[0] * size[1] <= 4_000_000 ? decode(image, size[0], size[1]) : null;
-                zones = MapMask.build(pixels, size[0], size[1], boxes);
+                try {
+                    int[] pixels = size[0] * size[1] <= 4_000_000 ? decode(image, size[0], size[1]) : null;
+                    zones = MapMask.build(pixels, size[0], size[1], boxes);
+                } catch (Throwable error) {     // e.g. too little memory for the mask: use the rooms' boxes
+                    try {
+                        zones = MapGeometry.zones(attrs, size[0], size[1]);
+                    } catch (Throwable again) {
+                        zones = null;
+                    }
+                    if (zones == null) problem = "could not measure the map: " + error;
+                }
             }
         }
         synchronized (this) {

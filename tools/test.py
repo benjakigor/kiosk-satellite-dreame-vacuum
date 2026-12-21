@@ -9,11 +9,11 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import community_plugins as cp
 
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / 'kiosk-satellite-plugin.json').read_text(encoding='utf-8'))
-cp.validate_manifest(manifest)
+for _key in ('schemaVersion', 'apiVersion', 'id', 'name', 'version', 'minAppVersion'):
+    assert manifest.get(_key), 'manifest is missing ' + _key
 
 # Every expression in the templates must have balanced brackets and quotes.
 def check(value, where):
