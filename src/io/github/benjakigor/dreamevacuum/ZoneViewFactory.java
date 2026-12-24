@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.os.Handler;
@@ -14,6 +15,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.List;
@@ -43,7 +45,18 @@ final class ZoneViewFactory implements PluginViewFactory {
     private boolean loading;
     private String cleanMode = "", suction = "", water = "";
 
-    ZoneViewFactory(DreamePlugin plugin) { this.plugin = plugin; }
+    private final boolean restrictedOnly;   // the second view: only places no-go and no-mop zones
+    private volatile long picRev = -1;   // the plugin's rev when the picture was last asked for
+    private int tool;                // restricted view: 0 no-go, 1 no-mop, 2 wall, 3 remove
+    private boolean confirmAll;      // the first tap on "Delete all" only asks
+    private String lastMessage;      // what the plugin answered to the last add or remove, shown under the map
+    private Context appContext;
+
+    ZoneViewFactory(DreamePlugin plugin, boolean restrictedOnly) {
+        this.plugin = plugin;
+        this.restrictedOnly = restrictedOnly;
+        this.zoneMode = restrictedOnly;
+    }
 
     /** Runs on the background thread; Kiosk Satellite reuses this factory after it destroyed a view, so a stopped thread is replaced. */
     private synchronized void run(Runnable task) {
@@ -57,6 +70,7 @@ final class ZoneViewFactory implements PluginViewFactory {
 
     @Override public View create(Context context, KsTheme theme, KsViewContext viewContext) {
         this.theme = theme;
+        this.appContext = context;
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(theme.groundColor());
@@ -95,11 +109,31 @@ final class ZoneViewFactory implements PluginViewFactory {
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         modeButton.setOnClickListener(v -> {
+            if (restrictedOnly) {
+                tool = (tool + 1) % 4;
+                confirmAll = false;
+                lastMessage = null;
+                canvas.setTool(tool);
+                refresh();
+                return;
+            }
             zoneMode = !zoneMode;
             canvas.setZoneMode(zoneMode);
             refresh();
         });
         clearButton.setOnClickListener(v -> {
+            if (restrictedOnly) {
+                if (tool < 3) {
+                    canvas.resetShape();
+                } else if (confirmAll) {
+                    confirmAll = false;
+                    run(() -> { plugin.refreshRestricted(); plugin.removeRestricted(-1, 0, report); });
+                } else {
+                    confirmAll = true;
+                }
+                refresh();
+                return;
+            }
             if (zoneMode) canvas.resetZone();
             else plugin.clearRooms(mapName);
             refresh();
@@ -109,7 +143,21 @@ final class ZoneViewFactory implements PluginViewFactory {
             plugin.setCleaningTimes(s.repeats % 3 + 1);
         });
         startButton.setOnClickListener(v -> {
-            if (zoneMode) {
+            if (restrictedOnly) {
+                confirmAll = false;
+                report.accept("Working…");
+                if (tool == 3) {
+                    final int[] picked = canvas.selected();
+                    run(() -> { plugin.refreshRestricted(); plugin.removeRestricted(picked[0], picked[1], report); });
+                } else if (tool == 2) {
+                    final float[] line = canvas.line();
+                    if (line != null) run(() -> { plugin.refreshRestricted(); plugin.addRestricted(DreamePlugin.KIND_WALL, line[0], line[1], line[2], line[3], report); });
+                } else {
+                    final RectF zone = canvas.zone();
+                    final int kind = tool == 1 ? DreamePlugin.KIND_NOMOP : DreamePlugin.KIND_NOGO;
+                    if (zone != null) run(() -> { plugin.refreshRestricted(); plugin.addRestricted(kind, zone.left, zone.top, zone.right, zone.bottom, report); });
+                }
+            } else if (zoneMode) {
                 RectF zone = canvas.zone();
                 if (zone == null) return;
                 DreamePlugin.Snapshot s = plugin.snapshot(mapName);
@@ -127,9 +175,22 @@ final class ZoneViewFactory implements PluginViewFactory {
             @Override public void onZoneChanged() { refresh(); }
         });
         canvas.setStyle(theme);
+        if (restrictedOnly) {
+            canvas.setShowExisting(true);
+            canvas.setTool(0);
+            options.setVisibility(View.GONE);
+            timesButton.setVisibility(View.GONE);
+        }
         refresh();
         return root;
     }
+
+    /** The plugin's answer to an add or remove: shown under the map and as a short message. Any thread. */
+    private final java.util.function.Consumer<String> report = message -> main.post(() -> {
+        lastMessage = message;
+        try { if (appContext != null) Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { /* no toast */ }
+        if (canvas != null) refresh();
+    });
 
     private TextView pill(Context context, LinearLayout bar, boolean filled) {
         TextView view = new TextView(context);
@@ -146,6 +207,30 @@ final class ZoneViewFactory implements PluginViewFactory {
         DreamePlugin.Snapshot s = plugin.snapshot(mapName);
         canvas.setSnapshot(s);
         int n = s.picked.size();
+        if (restrictedOnly) {
+            canvas.setZoneColor(tool == 1 ? 0xFF3B82F6 : tool == 2 ? 0xFFD946EF : 0xFFEF4444);
+            String[] names = {"No-go zone", "No-mop zone", "Wall", "Remove"};
+            modeButton.setText("Tool: " + names[tool]);
+            if (tool < 3) {
+                clearButton.setText(tool == 2 ? "Reset wall" : "Reset zone");
+                startButton.setText(tool == 0 ? "Add no-go zone" : tool == 1 ? "Add no-mop zone" : "Add wall");
+            } else {
+                clearButton.setText(confirmAll ? "Tap again: delete ALL" : "Delete all");
+                int[] picked = canvas.selected();
+                startButton.setText(picked[0] >= 0 ? "Delete selected" : "Tap an item first");
+            }
+            clearButton.setVisibility(View.VISIBLE);
+            timesButton.setVisibility(View.GONE);
+            startButton.setEnabled(true);
+            String help;
+            if (!s.ready) help = "Waiting for the map. Open the card once if this stays empty.";
+            else if (!s.restrictedKnown) help = "The map's existing walls and zones cannot be read, so nothing can be changed safely. The camera gave: " + s.restrictedNote;
+            else if (tool == 3) help = "Tap a wall or zone on the map to select it, then delete it. Everything the map holds is listed here, also what was drawn in the Dreame app.";
+            else if (tool == 2) help = "Drag the two ends of the line, or drag the line to move it, then add it. Tool switches between no-go zone (red), no-mop zone (blue), wall (purple) and remove. Existing walls and zones are kept.";
+            else help = "Drag the rectangle over the area and drag a corner to resize it, then add it. Tool switches between no-go zone (red), no-mop zone (blue), wall (purple) and remove. Existing walls and zones are kept.";
+            note.setText(lastMessage == null ? help : lastMessage + "\n" + help);
+            return;
+        }
         modeButton.setText(zoneMode ? "Select: Zone" : "Select: Rooms");
         clearButton.setText(zoneMode ? "Reset zone" : "Clear");
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
@@ -168,9 +253,12 @@ final class ZoneViewFactory implements PluginViewFactory {
     private final Runnable changed = () -> main.post(() -> {
         if (!shown) return;
         refresh();
-        long now = System.currentTimeMillis();
-        if (now - pictureAt > 8000) loadPicture();
+        reloadPictureIfOld();
     });
+
+    private void reloadPictureIfOld() {
+        if (System.currentTimeMillis() - pictureAt > 8000 || plugin.rev() != picRev) loadPicture();
+    }
 
     private static String nice(String value) {
         if (value == null || value.isEmpty()) return "?";
@@ -213,6 +301,7 @@ final class ZoneViewFactory implements PluginViewFactory {
     private void loadPicture() {
         if (loading) return;
         loading = true;
+        picRev = plugin.rev();
         pictureAt = System.currentTimeMillis();
         run(() -> {
             Bitmap bitmap = null;
@@ -260,6 +349,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         pictureAt = 0;
         refresh();
         loadPicture();
+        if (restrictedOnly) run(() -> { plugin.refreshRestricted(); main.post(() -> { if (shown && canvas != null) refresh(); }); });
     }
 
     @Override public void onHide(View view) {
@@ -290,6 +380,8 @@ final class ZoneViewFactory implements PluginViewFactory {
             void onZoneChanged();
         }
 
+        private static final int DRAG_A = 3, DRAG_B = 4, DRAG_LINE = 5;
+
         private static final int DRAG_NONE = 0, DRAG_MOVE = 1, DRAG_CORNER = 2;
 
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -298,6 +390,11 @@ final class ZoneViewFactory implements PluginViewFactory {
         private Bitmap bitmap;
         private Listener listener;
         private boolean zoneMode;
+        private int zoneColor = 0;
+        private boolean lineMode, pickMode, showExisting;
+        private String restrictedSig = "";
+        private float[] line;                  // wall tool: u0, v0, u1, v1 in picture pixels
+        private int selKind = -1, selIndex = -1;   // the wall or zone picked for removal
         private RectF zone;                    // picture pixels
         private int drag = DRAG_NONE;
         private float anchorU, anchorV;        // the corner that stays put while another is dragged
@@ -326,6 +423,31 @@ final class ZoneViewFactory implements PluginViewFactory {
             invalidate();
         }
 
+        void setShowExisting(boolean on) { showExisting = on; invalidate(); }
+        float[] line() { return line == null ? null : line.clone(); }
+        int[] selected() { return new int[] {selKind, selIndex}; }
+
+        /** 0 and 1 draw a rectangle, 2 a wall, 3 picks existing walls and zones. */
+        void setTool(int tool) {
+            zoneMode = tool <= 1;
+            lineMode = tool == 2;
+            pickMode = tool == 3;
+            selKind = -1; selIndex = -1;
+            if (zoneMode && zone == null) resetZone();
+            if (lineMode && line == null) resetLine();
+            invalidate();
+        }
+
+        void resetShape() { if (lineMode) resetLine(); else resetZone(); }
+
+        void resetLine() {
+            if (snap.bw <= 0 || snap.bh <= 0) { line = null; return; }
+            float cu = snap.bx + snap.bw / 2f, cv = snap.by + snap.bh / 2f, half = snap.bw * 0.15f;
+            line = new float[] {cu - half, cv, cu + half, cv};
+            invalidate();
+        }
+
+        void setZoneColor(int color) { if (zoneColor != color) { zoneColor = color; invalidate(); } }
         void setListener(Listener listener) { this.listener = listener; }
         void setBitmap(Bitmap bitmap) { this.bitmap = bitmap; invalidate(); }
         RectF zone() { return zone == null ? null : new RectF(zone); }
@@ -337,7 +459,11 @@ final class ZoneViewFactory implements PluginViewFactory {
         }
 
         void setSnapshot(DreamePlugin.Snapshot s) {
+            String sig = s.restricted == null ? "" : s.restricted.signature();
+            if (!sig.equals(restrictedSig)) { restrictedSig = sig; selKind = -1; selIndex = -1; }   // what was picked may be gone
             snap = s;
+            if (zoneMode && zone == null) resetZone();     // the rectangle appears as soon as the map is known
+            if (lineMode && line == null) resetLine();
             invalidate();
         }
 
@@ -395,7 +521,7 @@ final class ZoneViewFactory implements PluginViewFactory {
             // names
             if (bitmap != null) {      // the picture already carries the room names
                 drawMarkers(canvas);
-                if (zoneMode && zone != null) drawZone(canvas);
+                drawTools(canvas);
                 return;
             }
             paint.setTypeface(face);
@@ -413,7 +539,112 @@ final class ZoneViewFactory implements PluginViewFactory {
                 canvas.drawText((picked ? "✓ " : "") + name, cx, cy, paint);
             }
             drawMarkers(canvas);
+            drawTools(canvas);
+        }
+
+        private void drawTools(Canvas canvas) {
+            if (showExisting) drawExisting(canvas);
             if (zoneMode && zone != null) drawZone(canvas);
+            if (lineMode && line != null) drawLine(canvas);
+        }
+
+        /** Vacuum units to a place on the screen, through the camera's calibration; null without one. */
+        private float[] screen(double x, double y) {
+            double[] c = snap.calib;
+            if (c == null) return null;
+            return new float[] {sx((float) (c[0] + c[2] * x + c[4] * y)), sy((float) (c[1] + c[3] * x + c[5] * y))};
+        }
+
+        private Path outline(long[] z) {
+            float[] a = screen(z[0], z[1]), b = screen(z[2], z[1]), c = screen(z[2], z[3]), d = screen(z[0], z[3]);
+            if (a == null || b == null || c == null || d == null) return null;
+            Path path = new Path();
+            path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]); path.lineTo(c[0], c[1]); path.lineTo(d[0], d[1]); path.close();
+            return path;
+        }
+
+        /** Every wall and zone the map holds, so they can be seen and picked, also those drawn in the Dreame app. */
+        private void drawExisting(Canvas canvas) {
+            if (snap.restricted == null || snap.calib == null) return;
+            for (int kind = 0; kind < 3; kind++) {
+                java.util.List<long[]> list = kind == 2 ? snap.restricted.walls : kind == 1 ? snap.restricted.nomop : snap.restricted.nogo;
+                int color = kind == 1 ? 0xFF3B82F6 : kind == 2 ? 0xFFD946EF : 0xFFEF4444;
+                for (int i = 0; i < list.size(); i++) {
+                    boolean picked = pickMode && selKind == kind && selIndex == i;
+                    if (bitmap != null && !picked) continue;   // the picture already shows them: drawing them again looks like a second copy
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth((picked ? 4 : 3) * density);
+                    paint.setColor(picked ? 0xFFFFFFFF : color);
+                    if (kind == 2) {
+                        float[] a = screen(list.get(i)[0], list.get(i)[1]), b = screen(list.get(i)[2], list.get(i)[3]);
+                        if (a != null && b != null) canvas.drawLine(a[0], a[1], b[0], b[1], paint);
+                        if (picked && a != null && b != null) {
+                            paint.setStrokeWidth(3 * density);
+                            paint.setColor(color);
+                            canvas.drawLine(a[0], a[1], b[0], b[1], paint);
+                        }
+                    } else {
+                        Path path = outline(list.get(i));
+                        if (path == null) continue;
+                        paint.setStyle(Paint.Style.FILL);
+                        paint.setColor(withAlpha(color, picked ? 60 : 40));
+                        canvas.drawPath(path, paint);
+                        paint.setStyle(Paint.Style.STROKE);
+                        paint.setStrokeWidth((picked ? 3 : 2) * density);
+                        paint.setColor(picked ? 0xFFFFFFFF : color);
+                        canvas.drawPath(path, paint);
+                    }
+                }
+            }
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        private void drawLine(Canvas canvas) {
+            int color = zoneColor != 0 ? zoneColor : primary;
+            float x0 = sx(line[0]), y0 = sy(line[1]), x1 = sx(line[2]), y1 = sy(line[3]);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4 * density);
+            paint.setColor(color);
+            canvas.drawLine(x0, y0, x1, y1, paint);
+            float hr = 11 * density;
+            for (float[] c : new float[][] {{x0, y0}, {x1, y1}}) {
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(0xFFFFFFFF);
+                canvas.drawCircle(c[0], c[1], hr, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setColor(color);
+                canvas.drawCircle(c[0], c[1], hr, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+        }
+
+        /** Picks the wall or zone under a touch, walls first; a touch on nothing clears the pick. */
+        private void pickAt(float x, float y) {
+            selKind = -1; selIndex = -1;
+            if (snap.restricted == null || snap.calib == null) return;
+            float slop = 22 * density;
+            for (int i = 0; i < snap.restricted.walls.size(); i++) {
+                long[] w = snap.restricted.walls.get(i);
+                float[] a = screen(w[0], w[1]), b = screen(w[2], w[3]);
+                if (a != null && b != null && distanceToSegment(x, y, a[0], a[1], b[0], b[1]) <= slop) { selKind = 2; selIndex = i; return; }
+            }
+            for (int kind = 0; kind < 2; kind++) {
+                java.util.List<long[]> list = kind == 1 ? snap.restricted.nomop : snap.restricted.nogo;
+                for (int i = list.size() - 1; i >= 0; i--) {
+                    Path path = outline(list.get(i));
+                    if (path == null) continue;
+                    android.graphics.RectF box = new android.graphics.RectF();
+                    path.computeBounds(box, true);
+                    if (box.contains(x, y)) { selKind = kind; selIndex = i; return; }   // a tilted map still gives a box that is close
+                }
+            }
+        }
+
+        private static float distanceToSegment(float px, float py, float ax, float ay, float bx, float by) {
+            float dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+            float t = len2 == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+            float cx = ax + t * dx - px, cy = ay + t * dy - py;
+            return (float) Math.sqrt(cx * cx + cy * cy);
         }
 
         /** Rings where Home Assistant says the robot and its charger are, so they show even when the picture is older. */
@@ -435,12 +666,13 @@ final class ZoneViewFactory implements PluginViewFactory {
 
         private void drawZone(Canvas canvas) {
             float l = sx(zone.left), t = sy(zone.top), r = sx(zone.right), b = sy(zone.bottom);
+            int color = zoneColor != 0 ? zoneColor : primary;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(withAlpha(primary, 60));
+            paint.setColor(withAlpha(color, 60));
             canvas.drawRect(l, t, r, b, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(3 * density);
-            paint.setColor(primary);
+            paint.setColor(color);
             canvas.drawRect(l, t, r, b, paint);
             float hr = 11 * density;
             float[][] corners = {{l, t}, {r, t}, {l, b}, {r, b}};
@@ -449,7 +681,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                 paint.setColor(0xFFFFFFFF);
                 canvas.drawCircle(c[0], c[1], hr, paint);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(primary);
+                paint.setColor(color);
                 canvas.drawCircle(c[0], c[1], hr, paint);
             }
             paint.setStyle(Paint.Style.FILL);
@@ -464,13 +696,17 @@ final class ZoneViewFactory implements PluginViewFactory {
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     downX = x; downY = y; moved = false; drag = DRAG_NONE;
                     if (zoneMode) startZoneDrag(x, y);
+                    if (lineMode) startLineDrag(x, y);
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (Math.abs(x - downX) > 6 * density || Math.abs(y - downY) > 6 * density) moved = true;
                     if (zoneMode && drag != DRAG_NONE) dragTo(x, y);
+                    if (lineMode && drag != DRAG_NONE) dragLine(x, y);
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (!zoneMode && !moved) tapRoom(pu(x), pv(y));
+                    if (pickMode && !moved) { pickAt(x, y); if (listener != null) listener.onZoneChanged(); invalidate(); }
+                    else if (!zoneMode && !lineMode && !moved) tapRoom(pu(x), pv(y));
+                    if (lineMode && drag != DRAG_NONE && listener != null) listener.onZoneChanged();
                     if (zoneMode && drag != DRAG_NONE) finishZone();
                     drag = DRAG_NONE;
                     return true;
@@ -480,6 +716,31 @@ final class ZoneViewFactory implements PluginViewFactory {
                 default:
                     return true;
             }
+        }
+
+        private void startLineDrag(float x, float y) {
+            if (line == null) return;
+            float slop = 30 * density;
+            float[] a = {sx(line[0]), sy(line[1])}, b = {sx(line[2]), sy(line[3])};
+            if (Math.hypot(a[0] - x, a[1] - y) <= slop) drag = DRAG_A;
+            else if (Math.hypot(b[0] - x, b[1] - y) <= slop) drag = DRAG_B;
+            else if (distanceToSegment(x, y, a[0], a[1], b[0], b[1]) <= slop) { drag = DRAG_LINE; lastU = pu(x); lastV = pv(y); }
+        }
+
+        private void dragLine(float x, float y) {
+            float u = pu(x), v = pv(y);
+            if (drag == DRAG_A) { line[0] = clampU(u); line[1] = clampV(v); }
+            else if (drag == DRAG_B) { line[2] = clampU(u); line[3] = clampV(v); }
+            else if (drag == DRAG_LINE) {
+                float du = u - lastU, dv = v - lastV;
+                float minU = Math.min(line[0], line[2]), maxU = Math.max(line[0], line[2]);
+                float minV = Math.min(line[1], line[3]), maxV = Math.max(line[1], line[3]);
+                du = Math.max(snap.bx - minU, Math.min(snap.bx + snap.bw - maxU, du));
+                dv = Math.max(snap.by - minV, Math.min(snap.by + snap.bh - maxV, dv));
+                line[0] += du; line[2] += du; line[1] += dv; line[3] += dv;
+                lastU = u; lastV = v;
+            }
+            invalidate();
         }
 
         private void startZoneDrag(float x, float y) {

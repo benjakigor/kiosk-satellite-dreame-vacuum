@@ -2,16 +2,16 @@
 
 A native dashboard card for [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) that follows the Dreame app,
 for robots run by the [Tasshack `dreame_vacuum`](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration.
-Needs Kiosk Satellite 2026.12.18 or newer.
+Needs Kiosk Satellite 2026.12.29 or newer.
 
 ## What it does
 
-- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it (long press cleans only that room). The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
+- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it. The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
 - **Controls** on the right: one Start / Pause / Resume button, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume, cleaning times (x1, x2, x3).
-- **Floors and rooms**: switch the saved map, tap rooms to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. The selection is kept by the plugin itself: no Home Assistant helper is needed. The card shows the Dreame camera picture and lays the room selection over it, as the Home Assistant map cards do. The floor switch sits in its top-left corner. The map shows while the vacuum works; when idle the room list takes its place and a Map button brings the map back for selecting on it. The Map and zones button opens a full-screen map view (see below). While it cleans, only Pause and Dock (Stop) react; room and floor selection and the settings are hidden. Map height only shows while the vacuum cleans, so set it during a cleaning.
+- **Floors and rooms**: switch the saved map, tap rooms to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. The selection is kept by the plugin itself: no Home Assistant helper is needed. The card shows the Dreame camera picture and lays the room selection over it, as the Home Assistant map cards do. The floor switch sits in its top-left corner. The map shows while the vacuum works; when idle the room list takes its place and a Map button brings the map back for selecting on it. While it cleans, only Pause and Dock (Stop) react; room and floor selection and the settings are hidden. Map height only shows while the vacuum cleans, so set it during a cleaning.
+- **Map and zones** and **No-go zones** buttons above the floor chips open two full-screen map views (see below).
 - **Popup** (tap the header, no map): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
 
-Not included: zone and spot cleaning and no-go zones (they need map coordinates). Use the Dreame Vacuum Map Card for those.
 
 ## Card settings
 
@@ -49,16 +49,16 @@ Or search for `Dreame Vacuum Card` in **Settings > Plugin Manager > Browse plugi
 3. Review the plugin and choose **Trust and install**.
 4. Add the card: **Add card > Dreame Vacuum**.
 
-Requires the [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration (HACS) and Kiosk Satellite 2026.12.18 or later.
+Requires the [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration (HACS) and Kiosk Satellite 2026.12.29 or later.
 
 _This is an unofficial plugin. It is not affiliated with Dreame or Tasshack._
 
 ## Security
 
 - The plugin never receives Home Assistant credentials. It acts through Kiosk Satellite's own connection.
-- It makes two kinds of Home Assistant call: `dreame_vacuum.vacuum_clean_segment` and `vacuum.start`, on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
-- It reads one entity (the vacuum's `rooms` attribute), and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
-- Declared capabilities: `dashboard.card`, `host.read`, `ha`.
+- It makes these Home Assistant calls: `dreame_vacuum.vacuum_clean_segment`, `dreame_vacuum.vacuum_clean_zone`, `dreame_vacuum.vacuum_set_restricted_zone`, `vacuum.start`, the vacuum's pause, return and locate services and the selects for mode, suction and water, on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
+- It reads the vacuum's attributes, the map camera's attributes (also its walls and zones, through a Home Assistant template subscription) and the three cleaning selects, and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
+- Declared capabilities: `dashboard.card`, `host.read`, `ha`, `view`.
 - The repository holds no addresses, tokens or credentials. Releases are built and attached by GitHub Actions only.
 
 ## Development
@@ -82,8 +82,16 @@ The owner directed the design and tests it on a real kiosk. Treat it as communit
 
 ## Map and zones view
 
-The "Map and zones" button on the card opens a full-screen view (needs Kiosk Satellite 2026.12.29 or later). It shows
-the vacuum's own map with the robot and charger on it. Tap rooms to select them, or switch to Zone mode, drag the
-rectangle (or its corners) over the area and press "Clean zone". Cleaning mode, suction power and water volume change
-with a tap on their buttons, and the cleaning times button picks 1 to 3 passes. Zone cleaning uses the
-`dreame_vacuum.vacuum_clean_zone` service of the Dreame Vacuum integration. Made with Claude's help.
+The **Map and zones** button opens a full-screen view (needs Kiosk Satellite 2026.12.29 or later). It draws the camera picture, the robot (red ring) and the charger (green ring).
+
+- **Select: Rooms** taps rooms to clean, as on the card.
+- **Select: Zone** shows one rectangle: drag it or its corners over the area and press **Clean zone** (`dreame_vacuum.vacuum_clean_zone`). The number of passes can be changed.
+- **Mode / Suction / Water** pills switch to the next option on every tap.
+
+## No-go zones view
+
+The **No-go zones** button opens a second view for the map's restricted areas, also those drawn in the Dreame app. The **Tool** button cycles **No-go zone**, **No-mop zone**, **Wall** and **Remove**. Add the drawn rectangle or line with the big button; in Remove, tap an item and press **Delete selected**, or **Delete all** (tap twice). The plugin calls `dreame_vacuum.vacuum_set_restricted_zone`, which replaces the whole set, so it always sends back what the map already holds and writes nothing when it cannot read all of it.
+
+## Feedback
+
+Version 1.0 is the first stable release. If something does not work on your robot, please [open an issue](https://github.com/benjakigor/kiosk-satellite-dreame-vacuum/issues). If the plugin is useful to you, a star on the repository is very welcome.

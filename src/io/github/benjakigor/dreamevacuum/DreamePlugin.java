@@ -44,6 +44,7 @@ public final class DreamePlugin implements KioskPlugin {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Map<String, Object> robot;      // the robot and the charger in picture pixels, null when unknown
     private Map<String, Object> charger;
+    private MapGeometry.Restricted restricted;   // walls and zones the map holds now, null when unreadable
     private double[] calib;            // picture pixels per vacuum unit, for the zone view
     private volatile Runnable viewListener;   // set by the zone view while it is open, told when the data changes
     private String markerNote;           // what the camera gave for the robot position, shown by the debug view
@@ -53,6 +54,8 @@ public final class DreamePlugin implements KioskPlugin {
     private String haUrl = "";
     private String camera;          // camera.<name>_map, watched for the room places
     private String signature;       // what the published map data was made from
+    private long rev;                // grows when the map picture may have changed: the card adds it to the picture address so a cached copy is not shown
+    private long revAt;
     private String picture;         // the map picture's path with its short-lived token, kept in memory only
     private Map<String, Object> mapData;
     private String hint;            // why the map cannot be touched yet, shown on the card
@@ -61,7 +64,8 @@ public final class DreamePlugin implements KioskPlugin {
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
         try {
-            host.registerView("zones", new ZoneViewFactory(this));
+            host.registerView("zones", new ZoneViewFactory(this, false));
+            host.registerView("restricted", new ZoneViewFactory(this, true));
         } catch (Throwable ignored) {
             // an older Kiosk Satellite has no plugin views: the card still works
         }
@@ -82,10 +86,33 @@ public final class DreamePlugin implements KioskPlugin {
             signature = null;
             mapData = null;
             if (camera != null) host.subscribe("ha.entity." + camera);
+            followRestricted();
         } catch (Throwable error) {
             host.status("Could not follow the map: " + error.getMessage(), true);
         }
         publish();
+    }
+
+    /**
+     * Follows the camera's walls, no-go and no-mop zones with a small template of Home Assistant's own, since the camera's whole
+     * state is too big for the plugin to be given. The result is three lists in one line, and arrives again whenever they change.
+     */
+    private void followRestricted() {
+        try { host.haUnsubscribe("restricted"); } catch (Throwable ignored) { /* none yet */ }
+        if (camera == null) return;
+        String entity = camera;
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "render_template");
+        // the walls and zones are objects of the integration: tojson cannot write them, but printed they read [[x0, y0, x1, y1]]
+        message.put("template", "{{ state_attr('" + entity + "', 'virtual_walls') }}|{{ state_attr('" + entity
+                + "', 'no_go_areas') }}|{{ state_attr('" + entity + "', 'no_mopping_areas') }}");
+        try {
+            host.haSubscribe("restricted", message, (ok, data, error) -> {
+                if (!ok) restrictedNote = "could not follow the walls and zones: " + error;
+            });
+        } catch (Throwable error) {
+            restrictedNote = "could not follow the walls and zones: " + error;
+        }
     }
 
     private static String text(Map<String, Object> settings, String key) {
@@ -101,7 +128,48 @@ public final class DreamePlugin implements KioskPlugin {
         }
     }
 
+    private void takeRestricted(Map<String, Object> payload) {
+        if (payload == null || !"event".equals(payload.get("type"))) return;
+        Object event = payload.get("event");
+        Object result = event instanceof Map ? ((Map<?, ?>) event).get("result") : null;
+        if (!(result instanceof String)) return;
+        MapGeometry.Restricted now = null;
+        try { now = MapGeometry.restricted((String) result); } catch (Throwable ignored) { /* unreadable */ }
+        String shown = ((String) result).length() > 80 ? ((String) result).substring(0, 80) : (String) result;
+        restrictedNote = "template gave: " + shown;
+        if (now == null) return;
+        boolean changed;
+        synchronized (this) {
+            changed = restricted == null || !restricted.signature().equals(now.signature());
+            restricted = now;
+            if (changed) { rev++; revAt = System.currentTimeMillis(); }
+        }
+        if (changed) {
+            publish();
+            // the camera's picture is drawn a moment after its data changes: fetch it again twice
+            Thread later = new Thread(() -> {
+                try {
+                    for (int wait : new int[] {4000, 8000}) {
+                        Thread.sleep(wait);
+                        synchronized (this) { rev++; revAt = System.currentTimeMillis(); }
+                        publish();
+                    }
+                } catch (Throwable ignored) {
+                    // stopping
+                }
+            });
+            later.setDaemon(true);
+            later.start();
+        }
+    }
+
+    synchronized long rev() { return rev; }
+
     private void handleEvent(String event, Map<String, Object> payload) {
+        if ("ks.ha.subscription.restricted".equals(event)) {
+            takeRestricted(payload);
+            return;
+        }
         String watched;
         synchronized (this) { watched = camera; }
         if (watched == null || payload == null || !("ks.ha.entity." + watched).equals(event)) return;
@@ -113,6 +181,7 @@ public final class DreamePlugin implements KioskPlugin {
         Map<?, ?> attrs = (Map<?, ?>) attributes;
         Object path = attrs.get("entity_picture");
         String sig = MapGeometry.signature(attrs);
+        boolean moved0 = false;
         Map<String, Object> nowRobot = null, nowCharger = null;
         try {
             nowRobot = MapGeometry.marker(attrs, "vacuum_position");
@@ -125,13 +194,22 @@ public final class DreamePlugin implements KioskPlugin {
                 + " -> " + (nowRobot == null ? "no place" : nowRobot.get("x") + "," + nowRobot.get("y"));
         if (note.length() > 90) note = note.substring(0, 90);
         synchronized (this) {
-            if (path instanceof String) picture = (String) path;
+            if (path instanceof String) {
+                long t = System.currentTimeMillis();
+                if (!path.equals(picture) || t - revAt > 15000) { rev++; revAt = t; moved0 = true; }
+                picture = (String) path;
+            }
             boolean moved = !note.equals(markerNote);
             markerNote = note;
-            moved = moved || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
+            moved = moved || moved0 || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
             robot = nowRobot;
             charger = nowCharger;
             try { calib = MapGeometry.calibration(attrs); } catch (Throwable ignored) { calib = null; }
+            MapGeometry.Restricted nowRestricted = null;
+            try { nowRestricted = MapGeometry.restricted(attrs); } catch (Throwable ignored) { /* unreadable: nothing is written */ }
+            moved = moved || !java.util.Objects.equals(restricted == null ? null : restricted.signature(),
+                    nowRestricted == null ? null : nowRestricted.signature());
+            if (nowRestricted != null) restricted = nowRestricted;      // never replace what is known with what could not be read
             if (sig.equals(signature)) {
                 if (moved) publish();
                 return;
@@ -146,7 +224,7 @@ public final class DreamePlugin implements KioskPlugin {
     }
 
     @Override public void stop() {
-        try { host.unregisterView("zones"); } catch (Throwable ignored) { /* no views on this Kiosk Satellite */ }
+        try { host.unregisterView("zones"); host.unregisterView("restricted"); } catch (Throwable ignored) { /* no views on this Kiosk Satellite */ }
         network.shutdownNow();
     }
 
@@ -536,6 +614,7 @@ public final class DreamePlugin implements KioskPlugin {
             data.put("sel", new ArrayList<Object>(selected));
             data.put("repeats", repeats);
             data.put("showmap", showMap);
+            data.put("rev", rev);
             if (markerNote != null) data.put("mk", markerNote);
             if (robot != null) data.put("robot", robot);
             if (charger != null) data.put("charger", charger);
@@ -561,6 +640,10 @@ public final class DreamePlugin implements KioskPlugin {
         int repeats = 1;
         int fontSize = 12;
         boolean ready;                       // the rooms are known
+        boolean restrictedKnown;             // the walls and zones of the map could be read
+        String restrictedNote = "";          // what the camera gave for them, when they could not be read
+        MapGeometry.Restricted restricted;   // a copy of them, vacuum units
+        double[] calib;                      // picture pixels per vacuum unit
         double robotX = Double.NaN, robotY = Double.NaN, chargerX = Double.NaN, chargerY = Double.NaN;   // picture pixels, from Home Assistant
     }
 
@@ -590,6 +673,10 @@ public final class DreamePlugin implements KioskPlugin {
         if (charger != null && charger.get("x") instanceof Number && charger.get("y") instanceof Number) {
             s.chargerX = ((Number) charger.get("x")).doubleValue(); s.chargerY = ((Number) charger.get("y")).doubleValue();
         }
+        s.restrictedKnown = restricted != null;
+        s.restrictedNote = restrictedNote;
+        if (restricted != null) s.restricted = copyOf(restricted);
+        s.calib = calib;
         String prefix = vacuum + "|" + s.map + "|";
         for (String token : selected) if (token.startsWith(prefix)) s.picked.add(Integer.parseInt(token.substring(prefix.length())));
         return s;
@@ -764,5 +851,169 @@ public final class DreamePlugin implements KioskPlugin {
         host.haCall(message, (ok, result, error) -> {
             if (!ok) host.status("Could not change " + suffix.replace('_', ' ') + ": " + error, true);
         });
+    }
+
+    private volatile String restrictedNote = "";
+
+    String restrictedNote() { return restrictedNote; }
+
+    private static String describe(Object value) {
+        return value == null ? "missing" : value.getClass().getSimpleName() + (value instanceof java.util.Collection ? "(" + ((java.util.Collection<?>) value).size() + ")" : "");
+    }
+
+    /** Reads the camera's attributes straight from Home Assistant and takes the walls and zones from them. Blocks: never on the main thread. */
+    void refreshRestricted() {
+        final String entity;
+        synchronized (this) { entity = camera; }
+        if (entity == null) { restrictedNote = "no map camera"; return; }
+        final Map<?, ?>[] holder = new Map<?, ?>[1];
+        final CountDownLatch done = new CountDownLatch(1);
+        try {
+            host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", entity), (ok, data, error) -> {
+                try {
+                    Object attributes = ok && data instanceof Map ? ((Map<?, ?>) data).get("attributes") : null;
+                    if (attributes instanceof Map) holder[0] = (Map<?, ?>) attributes;
+                    else restrictedNote = "Home Assistant gave no attributes" + (ok ? "" : ": " + error);
+                } finally {
+                    done.countDown();
+                }
+            });
+            done.await(6, TimeUnit.SECONDS);
+        } catch (Throwable error) {
+            restrictedNote = "could not ask Home Assistant: " + error;
+            return;
+        }
+        Map<?, ?> attrs = holder[0];
+        if (attrs == null) return;
+        restrictedNote = "virtual_walls " + describe(attrs.get("virtual_walls")) + ", no_go_areas " + describe(attrs.get("no_go_areas"))
+                + ", no_mopping_areas " + describe(attrs.get("no_mopping_areas"));
+        MapGeometry.Restricted now = null;
+        try { now = MapGeometry.restricted(attrs); } catch (Throwable error) { restrictedNote += "; unreadable: " + error; }
+        if (now == null && restrictedNote.indexOf("unreadable") < 0) restrictedNote += "; an item is not in a known shape";
+        try { calib = MapGeometry.calibration(attrs) != null ? MapGeometry.calibration(attrs) : calib; } catch (Throwable ignored) { /* keep the old one */ }
+        if (now != null) synchronized (this) { restricted = now; }
+        publish();
+    }
+
+    static final int KIND_NOGO = 0, KIND_NOMOP = 1, KIND_WALL = 2;
+
+    private void say(Consumer<String> report, String message, boolean error) {
+        try { host.status(message, error); } catch (Throwable ignored) { /* no status page */ }
+        if (report != null) {
+            try { report.accept(message); } catch (Throwable ignored) { /* the view is gone */ }
+        }
+    }
+
+    /**
+     * Adds one no-go zone, no-mop zone or wall given in picture pixels. The service replaces everything the map holds, so the
+     * walls and zones read from the camera are sent back with it; when they cannot be read whole, nothing is sent.
+     */
+    void addRestricted(int kind, double u0, double v0, double u1, double v1, Consumer<String> report) {
+        String entity;
+        double[] c;
+        MapGeometry.Restricted current;
+        synchronized (this) { entity = vacuum; c = calib; current = restricted; }
+        if (!ENTITY.matcher(entity).matches() || c == null) {
+            say(report, "The map is not ready yet", true);
+            return;
+        }
+        if (current == null) {
+            say(report, "The existing walls and zones cannot be read, so nothing was changed", true);
+            return;
+        }
+        double[] a = MapGeometry.toVacuum(c, u0, v0), b = MapGeometry.toVacuum(c, u1, v1);
+        if (a == null || b == null) {
+            say(report, "Could not place it on the map", true);
+            return;
+        }
+        long[] item;
+        if (kind == KIND_WALL) {
+            item = new long[] {Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1])};
+            if (Math.hypot(item[2] - item[0], item[3] - item[1]) < 100) {
+                say(report, "The wall is too short", true);
+                return;
+            }
+        } else {
+            item = new long[] {Math.round(Math.min(a[0], b[0])), Math.round(Math.min(a[1], b[1])),
+                    Math.round(Math.max(a[0], b[0])), Math.round(Math.max(a[1], b[1]))};
+            if (item[2] - item[0] < 100 || item[3] - item[1] < 100) {
+                say(report, "The zone is too small", true);
+                return;
+            }
+        }
+        for (long v : item) {
+            if (Math.abs(v) > 100000) {
+                say(report, "That is outside the map", true);
+                return;
+            }
+        }
+        if (current.walls.size() + current.nogo.size() + current.nomop.size() >= 30) {
+            say(report, "Too many walls and zones on this map", true);
+            return;
+        }
+        MapGeometry.Restricted next = copyOf(current);
+        (kind == KIND_WALL ? next.walls : kind == KIND_NOMOP ? next.nomop : next.nogo).add(item);
+        write(entity, next, kind == KIND_WALL ? "Wall added" : kind == KIND_NOMOP ? "No-mop zone added" : "No-go zone added", report);
+    }
+
+    /** Removes one wall or zone, or everything when {@code kind} is -1. Whatever stays is sent back. */
+    void removeRestricted(int kind, int index, Consumer<String> report) {
+        String entity;
+        MapGeometry.Restricted current;
+        synchronized (this) { entity = vacuum; current = restricted; }
+        if (!ENTITY.matcher(entity).matches()) return;
+        if (current == null) {
+            say(report, "The existing walls and zones cannot be read, so nothing was changed", true);
+            return;
+        }
+        MapGeometry.Restricted next = copyOf(current);
+        if (kind < 0) {
+            next.walls.clear(); next.nogo.clear(); next.nomop.clear();
+        } else {
+            List<long[]> list = kind == KIND_WALL ? next.walls : kind == KIND_NOMOP ? next.nomop : next.nogo;
+            if (index < 0 || index >= list.size()) {
+                say(report, "Pick a wall or zone first", true);
+                return;
+            }
+            list.remove(index);
+        }
+        write(entity, next, kind < 0 ? "Everything removed" : "Removed", report);
+    }
+
+    private static MapGeometry.Restricted copyOf(MapGeometry.Restricted from) {
+        MapGeometry.Restricted out = new MapGeometry.Restricted();
+        out.walls.addAll(from.walls); out.nogo.addAll(from.nogo); out.nomop.addAll(from.nomop);
+        return out;
+    }
+
+    private void write(String entity, MapGeometry.Restricted set, String done, Consumer<String> report) {
+        List<Object> walls = new ArrayList<>(), zones = new ArrayList<>(), noMops = new ArrayList<>();
+        for (long[] w : set.walls) walls.add(longs(w));
+        for (long[] z : set.nogo) zones.add(longs(z));
+        for (long[] z : set.nomop) noMops.add(longs(z));
+        Map<String, Object> data = new HashMap<>();
+        data.put("walls", walls);
+        data.put("zones", zones);
+        data.put("no_mops", noMops);
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "dreame_vacuum");
+        message.put("service", "vacuum_set_restricted_zone");
+        message.put("service_data", data);
+        message.put("target", Collections.singletonMap("entity_id", entity));
+        say(report, "Sending to the vacuum…", false);
+        host.haCall(message, (ok, result, error) -> {
+            if (ok) {
+                synchronized (this) { restricted = set; rev++; revAt = System.currentTimeMillis(); }   // show the new set at once
+                publish();
+            }
+            say(report, ok ? done : "Home Assistant refused: " + error, !ok);
+        });
+    }
+
+    private static List<Object> longs(long[] values) {
+        List<Object> out = new ArrayList<>();
+        for (long v : values) out.add(v);
+        return out;
     }
 }

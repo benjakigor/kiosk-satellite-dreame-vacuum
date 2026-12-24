@@ -91,6 +91,46 @@ public final class MapGeometryTest {
         double[] back = MapGeometry.toVacuum(calib, 437 + (-0.08) * (-196), 434 + (-0.08) * (-3));
         assert back != null && Math.abs(back[0] + 3) < 0.01 && Math.abs(back[1] + 196) < 0.01 : Arrays.toString(back);
         assert MapGeometry.toVacuum(null, 1, 1) == null;
+        // Walls and zones as Home Assistant gives them (taken from the real camera).
+        Map<String, Object> restrictedAttributes = new HashMap<>();
+        restrictedAttributes.put("virtual_walls", Arrays.asList(Arrays.asList(3416, 2098, 3416, -1421)));
+        restrictedAttributes.put("no_go_areas", Arrays.asList(Arrays.asList(-1918, -2315, 2, -2315, 2, -393, -1918, -393)));
+        restrictedAttributes.put("no_mopping_areas", Arrays.asList(Arrays.asList(869, 2300, 2790, 2300, 2790, 4222, 869, 4222)));
+        MapGeometry.Restricted restricted = MapGeometry.restricted(restrictedAttributes);
+        assert restricted != null && restricted.walls.size() == 1 && restricted.nogo.size() == 1 && restricted.nomop.size() == 1;
+        assert Arrays.equals(restricted.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        assert Arrays.equals(restricted.nomop.get(0), new long[] {869, 2300, 2790, 4222});
+        assert Arrays.equals(restricted.walls.get(0), new long[] {3416, 2098, 3416, -1421});
+        // a tilted zone, or a missing list, means: do not write anything
+        restrictedAttributes.put("no_go_areas", Arrays.asList(Arrays.asList(0, 0, 10, 5, 20, 20, 5, 15)));
+        assert MapGeometry.restricted(restrictedAttributes) == null;
+        restrictedAttributes.remove("no_go_areas");
+        assert MapGeometry.restricted(restrictedAttributes) == null;
+        // The same, as a template renders it.
+        MapGeometry.Restricted fromText = MapGeometry.restricted(
+                "[[3416, 2098, 3416, -1421]]|[[-1918, -2315, 2, -2315, 2, -393, -1918, -393]]|[[869, 2300, 2790, 2300, 2790, 4222, 869, 4222]]");
+        assert fromText != null && fromText.walls.size() == 1 && fromText.nogo.size() == 1 && fromText.nomop.size() == 1;
+        assert Arrays.equals(fromText.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        MapGeometry.Restricted none = MapGeometry.restricted("[]|[]|[]");
+        assert none != null && none.walls.isEmpty() && none.nogo.isEmpty() && none.nomop.isEmpty();
+        assert MapGeometry.restricted("null|[]|[]") == null && MapGeometry.restricted("[]|[]") == null && MapGeometry.restricted("[[1,2]|[]|[]") == null;
+        // As fields, the way the camera's own objects are sent when they are not lists.
+        Map<String, Object> wallFields = new HashMap<>();
+        wallFields.put("x0", 3416); wallFields.put("y0", 2098); wallFields.put("x1", 3416); wallFields.put("y1", -1421);
+        Map<String, Object> zoneFields = new HashMap<>();
+        int[] corners = {-1918, -2315, 2, -2315, 2, -393, -1918, -393};
+        for (int i = 0; i < 4; i++) { zoneFields.put("x" + i, corners[2 * i]); zoneFields.put("y" + i, corners[2 * i + 1]); }
+        zoneFields.put("angle", null);
+        Map<String, Object> fieldAttributes = new HashMap<>();
+        fieldAttributes.put("virtual_walls", Arrays.asList(wallFields));
+        fieldAttributes.put("no_go_areas", Arrays.asList(zoneFields));
+        fieldAttributes.put("no_mopping_areas", new java.util.ArrayList<Object>());
+        MapGeometry.Restricted viaFields = MapGeometry.restricted(fieldAttributes);
+        assert viaFields != null && viaFields.walls.size() == 1 && viaFields.nomop.isEmpty();
+        assert Arrays.equals(viaFields.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        assert Arrays.equals(viaFields.walls.get(0), new long[] {3416, 2098, 3416, -1421});
+        zoneFields.put("angle", 30);
+        assert MapGeometry.restricted(fieldAttributes) == null;
         System.out.println("MapGeometryTest OK");
     }
 }

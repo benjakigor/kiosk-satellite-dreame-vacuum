@@ -142,7 +142,7 @@ main = {
             "visible": "=config.show_map != false",
             "child": {"type": "stack", "height": "=config.map_height ?? 380", "children": [
                 {"type": "image", "position": {"left": 0, "top": 0}, "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)", "height": "=config.map_height ?? 380",
-                 "src": "=attr(" + eid("camera", "map") + ", 'entity_picture')", "fit": "contain",
+                 "src": "=attr(" + eid("camera", "map") + ", 'entity_picture') + '&v=' + (data.dreame.rev ?? 0)", "fit": "contain",
                  "visible": "=config.show_picture != false || data.dreame.map == null"},
                 {"type": "vector", "position": {"left": 0, "top": 0}, "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)", "height": "=config.map_height ?? 380", "fit": "contain",
                  "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
@@ -206,11 +206,6 @@ main = {
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
              "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"},
-            {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum/zones"},
-             "child": {"type": "row", "gap": 6, "align": "center", "children": [
-                 {"type": "icon", "icon": "mdi:map", "size": 18},
-                 {"type": "text", "text": "Map and zones", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0 && !showmap", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -308,7 +303,13 @@ _rest = _ch[8:]
 for _c in _rest:
     if _c.get("type") == "repeat" and _c.get("direction") == "column":
         _c["visible"] = "=!showmap"
-_left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_map, _floors_list] + _rest}
+# the two full-screen views sit above the floors and share the left side evenly, like Start, Dock and Locate on the right
+_idle = "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'"
+_nav = {"type": "row", "gap": 8, "visible": _idle, "children": [
+    btn("mdi:map", "Map and zones", {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum/zones"}),
+    btn("mdi:map-marker-off", "No-go zones", {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum/restricted"}),
+]}
+_left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_nav, _map, _floors_list] + _rest}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_left, _right]}
 main["children"] = _ch[:2] + [_split]
 dump("assets/cards/vacuum.json", main)
@@ -382,12 +383,13 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.11.1", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "1.0.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
     "capabilities": ["dashboard.card", "host.read", "ha", "view"],
-    "views": [{"key": "zones", "title": "Vacuum map", "icon": "mdi:map", "layout": "standard", "quickControls": True}],
+    "views": [{"key": "zones", "title": "Vacuum map", "icon": "mdi:map", "layout": "standard", "quickControls": True},
+              {"key": "restricted", "title": "No-go zones", "icon": "mdi:map-marker-off", "layout": "standard", "quickControls": True}],
     "settings": [
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
          "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},
