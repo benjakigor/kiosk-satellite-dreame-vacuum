@@ -171,7 +171,7 @@ main = {
                 {"type": "box", "position": {"left": 8, "bottom": 8, "right": 8},
                  "visible": "=(config.map_select != false && data.dreame.hint != null && data.dreame.map == null) || config.debug == true",
                  "padding": [4, 8], "radius": 8, "fill": "=alpha(skin.card, 0.75)",
-                 "child": {"type": "text", "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint", "size": "=size.state", "color": "skin.muted", "max_lines": 6}},
+                 "child": {"type": "text", "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') + ' | ' + (data.dreame.mk ?? 'no position seen') : 'Map selection off: ' + data.dreame.hint", "size": "=size.state", "color": "skin.muted", "max_lines": 6}},
                 {"type": "repeat", "items": "=floors", "direction": "row", "gap": 6, "position": {"left": 8, "top": 8},
                  "visible": "=len(floors) > 1 && !showmap",
                  "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline")},
@@ -205,12 +205,12 @@ main = {
         ]},
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
-             "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"},
+             "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"},
             {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": {"action": "popup"},
+             "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum/zones"},
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
                  {"type": "icon", "icon": "mdi:map", "size": 18},
-                 {"type": "text", "text": "Big map", "size": "=size.state"}]}},
+                 {"type": "text", "text": "Map and zones", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0 && !showmap", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -241,7 +241,6 @@ def room_box():
         "type": "box", "padding": [10, 14], "radius": 14, "animate": 200,
         "fill": f"=({on}) ? alpha(skin.primary, 0.28) : (busy && entity.attributes.current_segment == item.id ? alpha(skin.primary, 0.14) : skin.box)",
         "tap": plugin_cmd("toggle", " + '/' + item.id"),
-        "hold": {**room_hold_sel},
         "child": {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "icon", "icon": f"=({on}) ? 'mdi:check-circle' : (item.icon ?? 'mdi:door')", "size": 22,
              "color": f"=({on}) || (busy && entity.attributes.current_segment == item.id) ? skin.primary : skin.text"},
@@ -251,6 +250,7 @@ def room_box():
 
 rooms_idx = next(i for i, c in enumerate(main["children"]) if c.get("type") == "repeat" and c.get("direction") == "wrap")
 main["children"][rooms_idx]["template"] = room_box()
+main["children"][rooms_idx]["direction"] = "column"   # rooms one under another
 
 # layout: map on the left, controls and cleaning settings on the right
 _ch = main["children"]
@@ -279,15 +279,21 @@ _dock = {"type": "stack", "flex": 1, "height": 76, "children": [
 ]}
 for _b in _dock["children"]:
     _b.pop("flex")
-def _greyed(block, flex=None):
+def _greyed(block, flex=None, fill=False, height=76):
+    # positioned children fill the stack, so they read left-aligned, but they give it no height: it gets an explicit one
+    vis = block.get("visible")
+    block = {**block, "position": _pos}
+    block.pop("visible", None)
     veil = {"type": "box", "position": _pos, "radius": 14, "fill": "=alpha(skin.card, 0.6)",
             "tap": {"action": "none"}, "hold": {"action": "none"}, "visible": "=showmap"}
     out = {"type": "stack", "children": [block, veil]}
     if flex: out["flex"] = flex
+    out["height"] = height
+    if vis: out["visible"] = vis
     return out
 _locate = _btns[3]; _locate.pop("flex")
-_locate = _greyed(_locate, 1)
-_set = [_greyed(_g) for _g in _set]
+_locate = _greyed(_locate, 1, True)
+_set = [_greyed(_g, height=72) for _g in _set]
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
     {"type": "row", "gap": 8, "children": [_primary, _dock, _locate]},
 ] + _set}
@@ -301,7 +307,7 @@ _floors_list = {
 }
 _rest = _ch[8:]
 for _c in _rest:
-    if _c.get("type") == "repeat" and _c.get("direction") == "wrap":
+    if _c.get("type") == "repeat" and _c.get("direction") == "column":
         _c["visible"] = "=!showmap"
 _left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_map, _floors_list] + _rest}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_left, _right]}
@@ -378,6 +384,25 @@ def _size(n):
         for v in n: _size(v)
 _size(_big)
 # the drawing is scaled by the card's own arithmetic, not by view_box, so size = setting
+def _markers(n):
+    if isinstance(n, dict):
+        if n.get("type") == "vector":
+            sh = lambda k: f"=(data.dreame.{k}.x - (data.dreame.map.bx ?? 0))"
+            sv = lambda k: f"=(data.dreame.{k}.y - (data.dreame.map.by ?? 0))"
+            on = lambda k: f"=data.dreame.{k} != null && data.dreame.map.vacuum == entity.id"
+            n["ops"] += [
+                {"type": "icon", "cx": sh("charger"), "cy": sv("charger"), "size": "=data.dreame.map.fs * 2.2",
+                 "icon": "mdi:home-lightning-bolt", "fill": "amber", "visible": on("charger")},
+                {"type": "circle", "cx": sh("robot"), "cy": sv("robot"), "r": "=data.dreame.map.fs * 1.5",
+                 "fill": "white", "visible": on("robot")},
+                {"type": "icon", "cx": sh("robot"), "cy": sv("robot"), "size": "=data.dreame.map.fs * 2.4",
+                 "icon": "mdi:robot-vacuum", "fill": "skin.primary", "visible": on("robot")},
+            ]
+            return
+        for v in n.values(): _markers(v)
+    elif isinstance(n, list):
+        for v in n: _markers(v)
+_markers(_big)
 _K = "((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))"
 def _sc(v):
     if isinstance(v, str) and v.startswith("="):
@@ -387,7 +412,7 @@ def _scale_ops(ops):
     for op in ops:
         if op.get("type") == "repeat":
             _scale_ops(op["ops"]); continue
-        for k in ("x", "y", "w", "h", "cx", "cy", "size"):
+        for k in ("x", "y", "w", "h", "cx", "cy", "r", "size"):
             if k in op: op[k] = _sc(op[k])
 def _scale(n):
     if isinstance(n, dict):
@@ -440,11 +465,12 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum", "name": "Dreame Vacuum Card",
-    "version": "0.10.18", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.11.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
-    "capabilities": ["dashboard.card", "host.read", "ha"],
+    "capabilities": ["dashboard.card", "host.read", "ha", "view"],
+    "views": [{"key": "zones", "title": "Vacuum map", "icon": "mdi:map", "layout": "standard", "quickControls": True}],
     "settings": [
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
          "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},

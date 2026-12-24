@@ -79,3 +79,11 @@ Publish a GitHub release tagged `vX.Y.Z`. The workflow tests, builds and attache
 This plugin was built with the help of [Claude](https://claude.ai) (Anthropic's AI assistant), working with the repository owner:
 Claude researched the Dreame app, the Home Assistant integration and the Kiosk Satellite plugin SDK, and wrote the card templates, the Java plugin and the tests.
 The owner directed the design and tests it on a real kiosk. Treat it as community software: read the code before you install it.
+
+## Map and zones view
+
+The "Map and zones" button on the card opens a full-screen view (needs Kiosk Satellite 2026.12.29 or later). It shows
+the vacuum's own map with the robot and charger on it. Tap rooms to select them, or switch to Zone mode, drag the
+rectangle (or its corners) over the area and press "Clean zone". Cleaning mode, suction power and water volume change
+with a tap on their buttons, and the cleaning times button picks 1 to 3 passes. Zone cleaning uses the
+`dreame_vacuum.vacuum_clean_zone` service of the Dreame Vacuum integration. Made with Claude's help.
